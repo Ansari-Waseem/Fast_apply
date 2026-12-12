@@ -1,0 +1,65 @@
+{
+  "llm": {
+    "provider": "groq",
+    "model": "openai/gpt-oss-120b",
+    "fastModel": "openai/gpt-oss-20b",
+    "dailyCallBudget": 150,
+    "temperature": 0
+  },
+  "embeddings": {
+    "provider": "local",
+    "model": "Xenova/all-MiniLM-L6-v2"
+  },
+  "caps": {
+    "dailyApplications": 10,
+    "maxDiscoveryPerRun": 50,
+    "maxRetries": 2
+  },
+  "matching": {
+    "matchThreshold": 70,
+    "borderlineRange": [
+      55,
+      75
+    ],
+    "preferredTitles": [
+      "Full Stack",
+      "Full-Stack",
+      "Fullstack",
+      "AI Engineer",
+      "Applied AI",
+      "AI Developer",
+      "AI Automation",
+      "GenAI",
+      "LLM",
+      "Backend & AI"
+    ],
+    "preferredLocations": [
+      "Mumbai",
+      "Pune",
+      "Hyderabad",
+      "Nashik"
+    ],
+    "remotePreference": "any",
+    "recencyDays": 3,
+    "blacklistedCompanies": []
+  },
+  "schedules": {
+    "discoveryCron": "0 9,18 * * *",
+    "gmailPollCron": "*/15 * * * *",
+    "dailySummaryCron": "0 21 * * *"
+  },
+  "followUp": {
+    "daysBeforeFollowUp": 7,
+    "maxFollowUps": 2
+  },
+  "google": {
+    "scopes": [
+      "https://www.googleapis.com/auth/gmail.readonly",
+      "https://www.googleapis.com/auth/gmail.compose",
+      "https://www.googleapis.com/auth/drive.file",
+      "https://www.googleapis.com/auth/calendar.readonly"
+    ],
+    "driveRootFolderName": "Job Applications"
+  },
+  "careerPages": []
+}

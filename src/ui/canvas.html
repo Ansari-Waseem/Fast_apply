@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Job Apply Automation — Live Workspace</title>
+  <style>
+    :root {
+      --sage-strong: #ccd5ae;
+      --sage-soft: #e9edc9;
+      --cream: #fefae0;
+      --sand: #faedcd;
+      --caramel: #d4a373;
+      --caramel-dark: #b58352;
+      --ink: #2b2d26;
+      --muted: #616555;
+      --border: #d8cfa8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--cream);
+      color: var(--ink);
+      height: 100vh;
+      width: 100vw;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 20px;
+      background: var(--sage-soft);
+      border-bottom: 1.5px solid var(--sage-strong);
+      flex-shrink: 0;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--sage-strong);
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #4d7c0f; }
+    .dot.pulse { animation: pulse 1.4s infinite; }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(77, 124, 15, 0.6); }
+      70% { box-shadow: 0 0 0 7px rgba(77, 124, 15, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(77, 124, 15, 0); }
+    }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .tab-btn {
+      background: var(--cream);
+      color: var(--muted);
+      border: 1.5px solid var(--border);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { background: var(--sand); color: var(--ink); }
+    .tab-btn.active {
+      background: var(--caramel);
+      color: #fffdf7;
+      border-color: var(--caramel-dark);
+    }
+    .stats-inline {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      font-size: 12px;
+    }
+    .stat-chip {
+      background: var(--sand);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .stat-chip span { color: var(--muted); font-weight: 500; margin-right: 4px; }
+
+    .view {
+      flex: 1;
+      display: none;
+      min-height: 0;
+      position: relative;
+    }
+    .view.active { display: flex; flex-direction: column; }
+
+    /* TAB 1: n8n Canvas */
+    .viewport {
+      position: relative;
+      flex: 1;
+      overflow: hidden;
+      cursor: grab;
+      background-color: var(--cream);
+      background-image: radial-gradient(rgba(181, 131, 82, 0.25) 1.2px, transparent 1.2px);
+      background-size: 24px 24px;
+      user-select: none;
+    }
+    .viewport.dragging { cursor: grabbing; }
+    .world {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1320px;
+      height: 700px;
+      transform-origin: 0 0;
+    }
+    svg.wires {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .wire-main { fill: none; stroke: #c5bc9b; stroke-width: 2.3; transition: stroke 0.2s ease; }
+    .wire-main.active { stroke: #7f9a53; }
+    .wire-main.running { stroke: var(--caramel-dark); stroke-dasharray: 7 5; animation: dashFlow 0.8s linear infinite; }
+    .wire-sub { fill: none; stroke: #b8af90; stroke-width: 1.6; stroke-dasharray: 5 5; }
+    @keyframes dashFlow { to { stroke-dashoffset: -24; } }
+
+    .node {
+      position: absolute;
+      width: 192px;
+      height: 74px;
+      background: var(--sand);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 2px 8px rgba(43, 45, 38, 0.06);
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.2s ease;
+    }
+    .node:hover { background: var(--sage-soft); border-color: var(--caramel); }
+    .node.selected { border-color: var(--caramel-dark); box-shadow: 0 0 0 3px rgba(212, 163, 115, 0.35); }
+    .node.active { border-color: #6b8e23; background: var(--sage-strong); }
+    .node.running { border-color: var(--caramel-dark); background: #fff7e6; box-shadow: 0 0 20px rgba(212, 163, 115, 0.75); }
+    .node.error { border-color: #b91c1c; background: #fee2e2; }
+    .spinner {
+      position: absolute;
+      right: 8px;
+      bottom: 6px;
+      width: 14px;
+      height: 14px;
+      border: 2.2px solid rgba(181, 131, 82, 0.3);
+      border-top-color: var(--caramel-dark);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .node-top { display: flex; align-items: center; gap: 8px; }
+    .icon-box {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--cream);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+    .node-title { font-size: 12.5px; font-weight: 700; line-height: 1.2; }
+    .node-sub { font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .check { position: absolute; right: 8px; bottom: 6px; font-size: 12px; color: #4d7c0f; font-weight: 800; }
+    .port-in, .port-out {
+      position: absolute;
+      top: 50%;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--caramel);
+      border: 2px solid var(--cream);
+      transform: translateY(-50%);
+    }
+    .port-in { left: -6px; }
+    .port-out { right: -6px; }
+    .port-bottom {
+      position: absolute;
+      bottom: -5px;
+      left: 50%;
+      width: 9px;
+      height: 9px;
+      background: var(--caramel);
+      transform: translateX(-50%) rotate(45deg);
+      border: 1.5px solid var(--cream);
+    }
+    .subnode {
+      position: absolute;
+      width: 82px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      pointer-events: none;
+    }
+    .subcircle {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--sand);
+      border: 1.6px solid var(--caramel);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+    .sublabel { font-size: 10px; color: var(--muted); font-weight: 600; text-align: center; }
+
+    .controls {
+      position: absolute;
+      left: 16px;
+      bottom: 16px;
+      display: flex;
+      gap: 6px;
+      background: var(--sage-soft);
+      border: 1.5px solid var(--sage-strong);
+      padding: 6px;
+      border-radius: 10px;
+      z-index: 15;
+    }
+    .controls button {
+      background: var(--cream);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      padding: 5px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .controls button:hover { background: var(--sand); border-color: var(--caramel); }
+
+    .drawer {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      bottom: 14px;
+      width: 360px;
+      background: var(--sand);
+      border: 1.5px solid var(--caramel);
+      border-radius: 12px;
+      padding: 16px;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+      z-index: 20;
+      user-select: text;
+      box-shadow: 0 12px 30px rgba(43, 45, 38, 0.14);
+    }
+    .drawer.open { display: flex; }
+    .drawer-head { display: flex; justify-content: space-between; align-items: center; }
+    .close-btn {
+      background: var(--cream);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 4px 9px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .box {
+      background: var(--cream);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+    .section-title { font-size: 10.5px; color: var(--muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; margin-bottom: 4px; }
+    pre {
+      margin: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 170px;
+      overflow-y: auto;
+    }
+
+    /* TABS 2, 3, 4: Clean Content Pages */
+    .page {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .search-input {
+      background: var(--sand);
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 14px;
+      font-size: 13px;
+      color: var(--ink);
+      width: 280px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--caramel-dark); }
+    .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .filter-pill {
+      background: var(--sand);
+      border: 1px solid var(--border);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--muted);
+    }
+    .filter-pill.active { background: var(--sage-strong); color: var(--ink); border-color: #93a36d; }
+
+    .table-card {
+      background: var(--sand);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      background: var(--sage-soft);
+      text-align: left;
+      padding: 11px 14px;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--muted);
+      border-bottom: 1.5px solid var(--sage-strong);
+    }
+    td {
+      padding: 11px 14px;
+      border-bottom: 1px solid rgba(216, 207, 168, 0.6);
+      vertical-align: middle;
+    }
+    tr:hover td { background: rgba(233, 237, 201, 0.45); }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--sage-soft);
+      border: 1px solid var(--sage-strong);
+    }
+    .badge.good { background: var(--sage-strong); color: #263a0e; }
+    .badge.warm { background: var(--caramel); color: #fffdf7; border-color: var(--caramel-dark); }
+    .link-btn {
+      display: inline-block;
+      background: var(--caramel);
+      color: #fffdf7;
+      text-decoration: none;
+      padding: 4px 10px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .link-btn:hover { background: var(--caramel-dark); }
+    .activity-card {
+      background: var(--sand);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .activity-msg { font-size: 13.5px; font-weight: 600; }
+    .activity-time { font-size: 12px; color: var(--muted); white-space: nowrap; }
+    .demo-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 20px;
+      background: var(--sand);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+    .demo-btns { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .demo-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); margin-right: 4px; }
+    .demo-btn {
+      background: var(--cream);
+      color: var(--ink);
+      border: 1.5px solid var(--border);
+      padding: 5px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .demo-btn:hover:not(:disabled) { background: var(--sage-soft); border-color: var(--caramel); }
+    .demo-btn.primary { background: var(--caramel); color: #fffdf7; border-color: var(--caramel-dark); }
+    .demo-btn.primary:hover:not(:disabled) { background: var(--caramel-dark); }
+    .demo-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .demo-status { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .date-box { display: flex; align-items: center; gap: 6px; }
+    .date-input {
+      background: var(--cream);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 12px;
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(43, 45, 38, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: min(640px, 92vw);
+      background: var(--sand);
+      border: 2px solid var(--caramel);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 18px 40px rgba(43, 45, 38, 0.25);
+    }
+    .jd-textarea {
+      width: 100%;
+      min-height: 220px;
+      background: var(--cream);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--ink);
+      resize: vertical;
+      outline: none;
+    }
+    .jd-textarea:focus { border-color: var(--caramel-dark); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>Job Apply Automation</span>
+      <span class="live-pill" id="sseStatus"><span class="dot pulse"></span><span>Live</span></span>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="canvas">Workflow Canvas</button>
+      <button class="tab-btn" data-tab="jobs">Jobs & Resumes</button>
+      <button class="tab-btn" data-tab="emails">Emails & Follow-Ups</button>
+      <button class="tab-btn" data-tab="activity">Live Activity</button>
+    </div>
+    <div class="stats-inline" id="statsInline"></div>
+  </header>
+
+  <div class="demo-bar">
+    <div class="demo-btns">
+      <span class="demo-label">Instant Demo:</span>
+      <button class="demo-btn primary" data-demo="/api/demo/inject-job">+ Inject Test Job</button>
+      <button class="demo-btn" id="openJdModalBtn">Paste Real JD</button>
+      <button class="demo-btn" data-demo="/api/demo/run-discovery">Run Discovery</button>
+      <button class="demo-btn" data-demo="/api/demo/check-inbox">Check Inbox</button>
+      <button class="demo-btn" data-demo="/api/demo/send-summary">Send Summary</button>
+    </div>
+    <div class="date-box">
+      <span class="demo-label">Date:</span>
+      <input class="date-input" type="date" id="dateFilter" />
+      <button class="demo-btn" id="todayDateBtn">Today</button>
+      <button class="demo-btn" id="allDatesBtn">All</button>
+    </div>
+    <div class="demo-status" id="demoStatus">Ready — click any button to trigger the live pipeline</div>
+  </div>
+
+  <!-- TAB 1: WORKFLOW CANVAS -->
+  <section class="view active" id="view-canvas">
+    <div class="viewport" id="viewport">
+      <div class="world" id="world">
+        <svg class="wires" id="wires"></svg>
+        <div id="nodesLayer"></div>
+      </div>
+      <div class="controls">
+        <button id="zoomOutBtn">−</button>
+        <button id="zoomInBtn">+</button>
+        <button id="fitBtn">Fit</button>
+        <button id="resetBtn">100%</button>
+      </div>
+      <aside class="drawer" id="drawer"></aside>
+    </div>
+  </section>
+
+  <!-- TAB 2: JOBS & RESUMES -->
+  <section class="view" id="view-jobs">
+    <div class="page">
+      <div id="localPdfsSection"></div>
+      <div class="toolbar">
+        <input class="search-input" id="jobSearch" type="text" placeholder="Search company, role, or location..." />
+        <div class="filter-pills" id="jobFilters">
+          <button class="filter-pill active" data-filter="all">All Jobs</button>
+          <button class="filter-pill" data-filter="matched">Matched (&gt;=70)</button>
+          <button class="filter-pill" data-filter="awaiting_approval">Awaiting Approval</button>
+          <button class="filter-pill" data-filter="applied">Applied</button>
+          <button class="filter-pill" data-filter="low_match">Low Match</button>
+        </div>
+      </div>
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Company</th>
+              <th>Role</th>
+              <th>Source</th>
+              <th>Score</th>
+              <th>Status</th>
+              <th>Resume PDF</th>
+              <th>Apply</th>
+            </tr>
+          </thead>
+          <tbody id="jobsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: EMAILS & FOLLOW-UPS -->
+  <section class="view" id="view-emails">
+    <div class="page">
+      <div class="section-title">Interview & Follow-Up Gmail Drafts</div>
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>Company</th>
+              <th>Role</th>
+              <th>Application Status</th>
+              <th>Follow-Ups</th>
+              <th>Proposed Slots / Draft Status</th>
+            </tr>
+          </thead>
+          <tbody id="draftsTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="section-title" style="margin-top:8px;">Recent Gmail Replies Scanned</div>
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>From</th>
+              <th>Subject</th>
+              <th>Category</th>
+              <th>Summary</th>
+            </tr>
+          </thead>
+          <tbody id="emailsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: LIVE ACTIVITY -->
+  <section class="view" id="view-activity">
+    <div class="page" id="activityFeed"></div>
+  </section>
+
+  <!-- PASTE REAL JD MODAL -->
+  <div class="modal-backdrop" id="jdModal">
+    <div class="modal-card">
+      <div class="drawer-head">
+        <div style="font-size:15px;font-weight:700;">Test Automation With a Real Job Description</div>
+        <button class="close-btn" id="closeJdModalBtn">✕</button>
+      </div>
+      <textarea class="jd-textarea" id="jdRawText" placeholder="Paste any full job description from LinkedIn, Indeed, Naukri, or a company website..."></textarea>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button class="demo-btn" id="cancelJdBtn">Cancel</button>
+        <button class="demo-btn primary" id="submitJdBtn">Run Pipeline on This JD</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let snapshot = null;
+    let activeTab = "canvas";
+    let selectedAgentId = null;
+    let jobFilter = "all";
+    let jobSearchText = "";
+
+    // Pan & Zoom state
+    let scale = 1, panX = 20, panY = 20, isDragging = false, dragStartX = 0, dragStartY = 0;
+    const WORLD_W = 1320, WORLD_H = 700, W = 192, H = 74;
+
+    const LAYOUT = {
+      email_discovery:  { x: 30,   y: 35,  icon: "📩", step: "1a" },
+      career_page:      { x: 30,   y: 135, icon: "🌐", step: "1b" },
+      extraction:       { x: 275,  y: 85,  icon: "🧩", step: "2" },
+      matching:         { x: 525,  y: 85,  icon: "🎯", step: "3" },
+      resume:           { x: 775,  y: 85,  icon: "📄", step: "4" },
+      validator:        { x: 1030, y: 85,  icon: "🛡️", step: "5" },
+      orchestrator:     { x: 1030, y: 295, icon: "🧠", step: "6" },
+      telegram_hitl:    { x: 775,  y: 295, icon: "💬", step: "7" },
+      application_prep: { x: 525,  y: 295, icon: "📝", step: "8" },
+      monitoring:       { x: 275,  y: 495, icon: "📬", step: "9" },
+      scheduling:       { x: 565,  y: 495, icon: "📅", step: "10" },
+      reporter:         { x: 855,  y: 495, icon: "📊", step: "11" },
+    };
+
+    const EDGES = [
+      ["email_discovery", "extraction"],
+      ["career_page", "extraction"],
+      ["extraction", "matching"],
+      ["matching", "resume"],
+      ["resume", "validator"],
+      ["validator", "orchestrator"],
+      ["orchestrator", "telegram_hitl"],
+      ["telegram_hitl", "application_prep"],
+      ["application_prep", "monitoring"],
+      ["monitoring", "scheduling"],
+      ["scheduling", "reporter"],
+    ];
+
+    const SUBNODES = [
+      { parent: "extraction", dx: 55,  dy: 112, icon: "🤖", label: "Groq 120B" },
+      { parent: "matching",   dx: 10,  dy: 112, icon: "🧬", label: "Local RAG" },
+      { parent: "matching",   dx: 100, dy: 112, icon: "⚡", label: "Groq 20B" },
+      { parent: "resume",     dx: 55,  dy: 112, icon: "📚", label: "Master Profile" },
+      { parent: "validator",  dx: 55,  dy: 112, icon: "☁️", label: "PDF + Drive" },
+      { parent: "monitoring", dx: 55,  dy: 112, icon: "✉️", label: "Gmail API" },
+      { parent: "scheduling", dx: 10,  dy: 112, icon: "🗓️", label: "Calendar" },
+      { parent: "scheduling", dx: 100, dy: 112, icon: "📝", label: "Draft Only" },
+      { parent: "reporter",   dx: 55,  dy: 112, icon: "🗄️", label: "MongoDB" },
+    ];
+
+    const viewport = document.getElementById("viewport");
+    const world = document.getElementById("world");
+    const drawer = document.getElementById("drawer");
+
+    function applyTransform() {
+      world.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+      viewport.style.backgroundPosition = `${panX}px ${panY}px`;
+    }
+
+    function fitToScreen() {
+      const rect = viewport.getBoundingClientRect();
+      if (!rect.width) return;
+      const sx = (rect.width - 40) / WORLD_W;
+      const sy = (rect.height - 40) / WORLD_H;
+      scale = Math.max(0.45, Math.min(1.08, Math.min(sx, sy)));
+      panX = (rect.width - WORLD_W * scale) / 2;
+      panY = Math.max(12, (rect.height - WORLD_H * scale) / 2);
+      applyTransform();
+    }
+
+    viewport.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const rect = viewport.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const nextScale = Math.max(0.35, Math.min(2.2, scale * (e.deltaY < 0 ? 1.1 : 0.9)));
+      panX = mx - (mx - panX) * (nextScale / scale);
+      panY = my - (my - panY) * (nextScale / scale);
+      scale = nextScale;
+      applyTransform();
+    }, { passive: false });
+
+    viewport.addEventListener("mousedown", (e) => {
+      if (e.target.closest(".node") || e.target.closest(".controls") || e.target.closest(".drawer")) return;
+      isDragging = true;
+      dragStartX = e.clientX - panX;
+      dragStartY = e.clientY - panY;
+      viewport.classList.add("dragging");
+    });
+    window.addEventListener("mousemove", (e) => {
+      if (!isDragging) return;
+      panX = e.clientX - dragStartX;
+      panY = e.clientY - dragStartY;
+      applyTransform();
+    });
+    window.addEventListener("mouseup", () => { isDragging = false; viewport.classList.remove("dragging"); });
+
+    document.getElementById("zoomInBtn").onclick = () => { scale = Math.min(2.2, scale * 1.15); applyTransform(); };
+    document.getElementById("zoomOutBtn").onclick = () => { scale = Math.max(0.35, scale * 0.85); applyTransform(); };
+    document.getElementById("fitBtn").onclick = fitToScreen;
+    document.getElementById("resetBtn").onclick = () => { scale = 1; panX = 24; panY = 24; applyTransform(); };
+
+    // Tab switching
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeTab = btn.dataset.tab;
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${activeTab}`));
+        if (activeTab === "canvas") setTimeout(fitToScreen, 20);
+      });
+    });
+
+    function esc(s) {
+      return String(s ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    }
+    function fmtTime(iso) {
+      if (!iso) return "Waiting";
+      return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+    function fmtDate(iso) {
+      if (!iso) return "—";
+      return new Date(iso).toLocaleDateString([], { day: "2-digit", month: "short" });
+    }
+
+    function renderStats(ov) {
+      document.getElementById("statsInline").innerHTML = `
+        <div class="stat-chip"><span>Jobs</span>${ov.totalJobs}</div>
+        <div class="stat-chip"><span>Matched</span>${ov.matchedJobs}</div>
+        <div class="stat-chip"><span>Applied</span>${ov.appliedToday}/${ov.dailyApplicationCap}</div>
+        <div class="stat-chip"><span>LLM</span>${ov.llmCalls24h}/${ov.dailyLlmBudget}</div>
+      `;
+    }
+
+    function renderCanvas(agents) {
+      const byId = new Map(agents.map((a) => [a.id, a]));
+      const wiresSvg = [];
+      for (const [fromId, toId] of EDGES) {
+        const p1 = LAYOUT[fromId], p2 = LAYOUT[toId];
+        const target = byId.get(toId);
+        const cls = target?.status === "running" ? "wire-main running" : target?.status === "active" ? "wire-main active" : "wire-main";
+        let d;
+        if (p1.y === p2.y && p2.x > p1.x) {
+          const dx = Math.max(40, Math.abs(p2.x - (p1.x + W)) * 0.45);
+          d = `M ${p1.x + W} ${p1.y + H / 2} C ${p1.x + W + dx} ${p1.y + H / 2}, ${p2.x - dx} ${p2.y + H / 2}, ${p2.x} ${p2.y + H / 2}`;
+        } else if (p1.y === p2.y && p2.x < p1.x) {
+          d = `M ${p1.x} ${p1.y + H / 2} C ${p1.x - 45} ${p1.y + H / 2}, ${p2.x + W + 45} ${p2.y + H / 2}, ${p2.x + W} ${p2.y + H / 2}`;
+        } else {
+          const sx = p1.x + W / 2, sy = p1.y + H, tx = p2.x + W / 2, ty = p2.y, midY = (sy + ty) / 2;
+          d = `M ${sx} ${sy} C ${sx} ${midY}, ${tx} ${midY}, ${tx} ${ty}`;
+        }
+        wiresSvg.push(`<path class="${cls}" d="${d}" />`);
+      }
+      for (const sub of SUBNODES) {
+        const p = LAYOUT[sub.parent];
+        const sx = p.x + W / 2, sy = p.y + H, tx = p.x + sub.dx + 41, ty = p.y + sub.dy;
+        wiresSvg.push(`<path class="wire-sub" d="M ${sx} ${sy} C ${sx} ${sy + 24}, ${tx} ${ty - 24}, ${tx} ${ty}" />`);
+      }
+      document.getElementById("wires").innerHTML = wiresSvg.join("");
+
+      const nodesHtml = agents.map((a) => {
+        const pos = LAYOUT[a.id];
+        if (!pos) return "";
+        const selected = a.id === selectedAgentId ? "selected" : "";
+        const indicator =
+          a.status === "running"
+            ? `<span class="spinner" title="Running"></span>`
+            : a.status === "active"
+            ? `<span class="check" title="Completed">✓</span>`
+            : "";
+        return `
+          <div class="node ${a.status} ${selected}" data-id="${a.id}" style="left:${pos.x}px; top:${pos.y}px;">
+            <div class="port-in"></div><div class="port-out"></div><div class="port-bottom"></div>
+            <div class="node-top">
+              <div class="icon-box">${pos.icon}</div>
+              <div>
+                <div class="node-title">${pos.step}. ${esc(a.name)}</div>
+                <div class="node-sub">${esc(a.latestAction)} · ${fmtTime(a.lastAt)}</div>
+              </div>
+            </div>
+            ${indicator}
+          </div>`;
+      }).join("");
+
+      const subHtml = SUBNODES.map((sub) => {
+        const p = LAYOUT[sub.parent];
+        return `<div class="subnode" style="left:${p.x + sub.dx}px; top:${p.y + sub.dy}px;"><div class="subcircle">${sub.icon}</div><div class="sublabel">${esc(sub.label)}</div></div>`;
+      }).join("");
+
+      const layer = document.getElementById("nodesLayer");
+      layer.innerHTML = nodesHtml + subHtml;
+      layer.querySelectorAll(".node").forEach((el) => {
+        el.addEventListener("click", (e) => {
+          e.stopPropagation();
+          selectedAgentId = el.dataset.id;
+          renderCanvas(snapshot.agents);
+          renderDrawer();
+        });
+      });
+    }
+
+    function renderDrawer() {
+      if (!snapshot || !selectedAgentId) { drawer.classList.remove("open"); return; }
+      const agent = snapshot.agents.find((a) => a.id === selectedAgentId);
+      if (!agent) return;
+      drawer.classList.add("open");
+      drawer.innerHTML = `
+        <div class="drawer-head">
+          <div style="font-size:15px;font-weight:700;">${esc(agent.name)}</div>
+          <button class="close-btn" id="closeDrawerBtn">✕</button>
+        </div>
+        <div class="box">${esc(agent.role)}</div>
+        <div><div class="section-title">Input & Output</div><div class="box"><div><strong>Input:</strong> ${esc(agent.inputDesc)}</div><div style="margin-top:6px;"><strong>Output:</strong> ${esc(agent.outputDesc)}</div></div></div>
+        <div><div class="section-title">Latest Details</div><div class="box"><pre>${esc(JSON.stringify(agent.latestDetails, null, 2))}</pre></div></div>
+      `;
+      document.getElementById("closeDrawerBtn").onclick = () => { selectedAgentId = null; renderCanvas(snapshot.agents); renderDrawer(); };
+    }
+
+    function toLocalDateStr(d) {
+      const dt = new Date(d);
+      if (Number.isNaN(dt.getTime())) return "";
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, "0");
+      const day = String(dt.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    let selectedDate = toLocalDateStr(new Date());
+    const dateInputEl = document.getElementById("dateFilter");
+    dateInputEl.value = selectedDate;
+
+    function matchesSelectedDate(iso) {
+      if (!selectedDate) return true;
+      if (!iso) return false;
+      return toLocalDateStr(iso) === selectedDate;
+    }
+
+    dateInputEl.addEventListener("change", (e) => {
+      selectedDate = e.target.value;
+      renderAllTabs();
+    });
+    document.getElementById("todayDateBtn").addEventListener("click", () => {
+      selectedDate = toLocalDateStr(new Date());
+      dateInputEl.value = selectedDate;
+      renderAllTabs();
+    });
+    document.getElementById("allDatesBtn").addEventListener("click", () => {
+      selectedDate = "";
+      dateInputEl.value = "";
+      renderAllTabs();
+    });
+
+    function renderJobsTable() {
+      const pdfs = (snapshot?.localPdfs || []).filter((p) => matchesSelectedDate(p.modifiedAt));
+      document.getElementById("localPdfsSection").innerHTML = pdfs.length
+        ? `
+          <div class="section-title">Generated Tailored Resume PDFs (${pdfs.length})</div>
+          <div class="table-card" style="margin-bottom:8px;">
+            <table>
+              <thead>
+                <tr><th>Resume PDF File</th><th>Size</th><th>Created</th><th>Action</th></tr>
+              </thead>
+              <tbody>
+                ${pdfs.map((p) => `
+                  <tr>
+                    <td><strong>${esc(p.fileName)}</strong></td>
+                    <td>${p.sizeKb} KB</td>
+                    <td>${fmtDate(p.modifiedAt)} · ${fmtTime(p.modifiedAt)}</td>
+                    <td><a class="link-btn" href="${esc(p.url)}" target="_blank">View PDF</a></td>
+                  </tr>`).join("")}
+              </tbody>
+            </table>
+          </div>`
+        : "";
+
+      const q = jobSearchText.toLowerCase().trim();
+      const rows = (snapshot?.jobsList || []).filter((j) => {
+        if (!matchesSelectedDate(j.date)) return false;
+        if (jobFilter === "matched" && j.matchScore < 70) return false;
+        if (jobFilter !== "all" && jobFilter !== "matched" && j.status !== jobFilter) return false;
+        if (q && !`${j.company} ${j.title} ${j.location}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById("jobsTableBody").innerHTML = rows.length
+        ? rows.map((j) => `
+          <tr>
+            <td>${fmtDate(j.date)}</td>
+            <td><strong>${esc(j.company)}</strong></td>
+            <td>${esc(j.title)}</td>
+            <td>${esc(j.source)}</td>
+            <td><span class="badge ${j.matchScore >= 70 ? "good" : ""}">${j.matchScore}/100</span></td>
+            <td><span class="badge ${j.status === "applied" || j.status === "interview" ? "warm" : ""}">${esc(j.status)}</span></td>
+            <td>${j.drivePdfUrl ? `<a class="link-btn" href="${esc(j.drivePdfUrl)}" target="_blank">Open PDF</a>` : "—"}</td>
+            <td>${j.applyUrl ? `<a class="link-btn" href="${esc(j.applyUrl)}" target="_blank">Apply Link</a>` : "—"}</td>
+          </tr>`).join("")
+        : `<tr><td colspan="8" style="text-align:center;color:var(--muted);">No jobs match this date/filter.</td></tr>`;
+    }
+
+    function renderEmailsAndDrafts() {
+      const drafts = (snapshot?.draftsList || []).filter((d) => matchesSelectedDate(d.updatedAt));
+      document.getElementById("draftsTableBody").innerHTML = drafts.length
+        ? drafts.map((d) => `
+          <tr>
+            <td><strong>${esc(d.company)}</strong></td>
+            <td>${esc(d.title)}</td>
+            <td><span class="badge warm">${esc(d.status)}</span></td>
+            <td>${d.followUpCount}</td>
+            <td>${(d.proposedSlots || []).length ? esc(d.proposedSlots.join(" | ")) : esc(d.pendingDraftStatus || "Saved in Gmail Drafts")}</td>
+          </tr>`).join("")
+        : `<tr><td colspan="5" style="text-align:center;color:var(--muted);">No interview or follow-up drafts for this date.</td></tr>`;
+
+      const emails = (snapshot?.emailsList || []).filter((e) => matchesSelectedDate(e.date));
+      document.getElementById("emailsTableBody").innerHTML = emails.length
+        ? emails.map((e) => `
+          <tr>
+            <td>${fmtDate(e.date)}</td>
+            <td>${esc(e.from)}</td>
+            <td><strong>${esc(e.subject)}</strong></td>
+            <td><span class="badge ${e.classification === "interview_invite" || e.classification === "offer" ? "warm" : ""}">${esc(e.classification)}</span></td>
+            <td>${esc(e.summary)}</td>
+          </tr>`).join("")
+        : `<tr><td colspan="5" style="text-align:center;color:var(--muted);">No scanned recruiter emails for this date.</td></tr>`;
+    }
+
+    function renderActivity() {
+      const list = (snapshot?.plainActivity || []).filter((a) => matchesSelectedDate(a.timestamp));
+      document.getElementById("activityFeed").innerHTML = list.length
+        ? list.map((a) => `
+          <div class="activity-card">
+            <div class="activity-msg">${esc(a.sentence)}</div>
+            <div class="activity-time">${fmtDate(a.timestamp)} · ${fmtTime(a.timestamp)}</div>
+          </div>`).join("")
+        : `<div class="box">No activity recorded for this date.</div>`;
+    }
+
+    function renderAllTabs() {
+      if (!snapshot) return;
+      renderStats(snapshot.overview);
+      renderCanvas(snapshot.agents);
+      renderDrawer();
+      renderJobsTable();
+      renderEmailsAndDrafts();
+      renderActivity();
+      const runningAgent = (snapshot.agents || []).find((a) => a.status === "running");
+      if (runningAgent) {
+        document.getElementById("demoStatus").textContent = `Working: ${runningAgent.name} (${runningAgent.latestAction})...`;
+      }
+    }
+
+    document.getElementById("jobSearch").addEventListener("input", (e) => { jobSearchText = e.target.value; renderJobsTable(); });
+    document.querySelectorAll("#jobFilters .filter-pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        jobFilter = pill.dataset.filter;
+        document.querySelectorAll("#jobFilters .filter-pill").forEach((p) => p.classList.toggle("active", p === pill));
+        renderJobsTable();
+      });
+    });
+
+    async function loadSnapshot() {
+      const res = await fetch("/api/state");
+      snapshot = await res.json();
+      renderAllTabs();
+    }
+
+    function connectSse() {
+      const statusEl = document.getElementById("sseStatus");
+      const es = new EventSource("/api/events");
+      es.onopen = () => { statusEl.innerHTML = `<span class="dot pulse"></span><span>Live</span>`; };
+      es.onmessage = () => { loadSnapshot().catch(() => {}); };
+      es.onerror = () => { statusEl.innerHTML = `<span class="dot" style="background:#d97706"></span><span>Reconnecting</span>`; };
+    }
+
+    document.querySelectorAll(".demo-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const endpoint = btn.dataset.demo;
+        const statusEl = document.getElementById("demoStatus");
+        const allBtns = document.querySelectorAll(".demo-btn");
+        allBtns.forEach((b) => (b.disabled = true));
+        statusEl.textContent = `Running ${btn.textContent.trim()}...`;
+        try {
+          const res = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({}),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Request failed");
+          statusEl.textContent = `Done: ${btn.textContent.trim()} completed! Check Telegram & Jobs tab.`;
+          await loadSnapshot();
+        } catch (err) {
+          statusEl.textContent = `Error: ${err.message}`;
+        } finally {
+          allBtns.forEach((b) => (b.disabled = false));
+        }
+      });
+    });
+
+    const jdModal = document.getElementById("jdModal");
+    document.getElementById("openJdModalBtn").addEventListener("click", () => jdModal.classList.add("open"));
+    document.getElementById("closeJdModalBtn").addEventListener("click", () => jdModal.classList.remove("open"));
+    document.getElementById("cancelJdBtn").addEventListener("click", () => jdModal.classList.remove("open"));
+    document.getElementById("submitJdBtn").addEventListener("click", async () => {
+      const rawText = document.getElementById("jdRawText").value.trim();
+      if (!rawText) return;
+      jdModal.classList.remove("open");
+      const statusEl = document.getElementById("demoStatus");
+      const allBtns = document.querySelectorAll(".demo-btn");
+      allBtns.forEach((b) => (b.disabled = true));
+      statusEl.textContent = "Running custom JD through AI pipeline...";
+      try {
+        const res = await fetch("/api/demo/inject-job", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ rawText }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed");
+        const score = data.result?.matchScore ?? "?";
+        const st = data.result?.status ?? "done";
+        statusEl.textContent = `Custom JD result: Score ${score}/100 (${st}). Check Jobs & Resumes tab!`;
+        await loadSnapshot();
+      } catch (err) {
+        statusEl.textContent = `Error: ${err.message}`;
+      } finally {
+        allBtns.forEach((b) => (b.disabled = false));
+      }
+    });
+
+    fitToScreen();
+    window.addEventListener("resize", () => { if (activeTab === "canvas") fitToScreen(); });
+    loadSnapshot();
+    connectSse();
+  </script>
+</body>
+</html>

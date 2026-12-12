@@ -1,0 +1,98 @@
+{
+  "basics": {
+    "fullName": "Waseem Example",
+    "headline": "Full Stack & Applied AI Engineer",
+    "email": "waseem@example.com",
+    "phone": "+91-9000000000",
+    "location": "Bengaluru, India",
+    "yearsOfExperience": 2,
+    "summary": "Node.js and Applied AI engineer focused on reliable backend APIs, stateful multi-agent workflows, and structured LLM guardrails.",
+    "links": [
+      { "label": "GitHub", "url": "https://github.com/example" },
+      { "label": "LinkedIn", "url": "https://linkedin.com/in/example" }
+    ]
+  },
+  "skills": [
+    { "id": "sk_node", "name": "Node.js", "aliases": ["Node", "NodeJS"], "category": "backend", "level": "strong" },
+    { "id": "sk_js", "name": "JavaScript", "aliases": ["JS", "ES6"], "category": "language", "level": "strong" },
+    { "id": "sk_mongo", "name": "MongoDB", "aliases": ["Mongo"], "category": "database", "level": "strong" },
+    { "id": "sk_langchain", "name": "LangChain", "aliases": ["LangChain.js"], "category": "ai", "level": "intermediate" },
+    { "id": "sk_langgraph", "name": "LangGraph", "aliases": ["LangGraph.js"], "category": "ai", "level": "intermediate" },
+    { "id": "sk_zod", "name": "Zod", "aliases": [], "category": "backend", "level": "strong" },
+    { "id": "sk_react", "name": "React", "aliases": ["React.js"], "category": "frontend", "level": "intermediate" },
+    { "id": "sk_rest", "name": "REST APIs", "aliases": ["REST", "HTTP APIs"], "category": "backend", "level": "strong" },
+    { "id": "sk_docker", "name": "Docker", "aliases": [], "category": "devops", "level": "familiar" }
+  ],
+  "experience": [
+    {
+      "id": "exp_1",
+      "company": "Acme Web Solutions",
+      "title": "Software Engineer",
+      "location": "Remote",
+      "startDate": "2024-06",
+      "endDate": "Present",
+      "bullets": [
+        {
+          "id": "exp_1_b1",
+          "text": "Built REST APIs in Node.js and MongoDB serving 12000 monthly active requests with Zod input validation.",
+          "skills": ["Node.js", "MongoDB", "REST APIs", "Zod"],
+          "metrics": ["12000"]
+        },
+        {
+          "id": "exp_1_b2",
+          "text": "Reduced API response latency by 35% through MongoDB compound indexing and query optimization.",
+          "skills": ["MongoDB", "Node.js"],
+          "metrics": ["35%"]
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": "proj_1",
+      "name": "Multi-Agent Job Automation System",
+      "link": "https://github.com/example/job-automation",
+      "summary": "Headless multi-agent job discovery, matching, and truthful resume tailoring pipeline in Node.js.",
+      "bullets": [
+        {
+          "id": "proj_1_b1",
+          "text": "Designed stateful agent pipelines using LangGraph.js and LangChain.js with structured Zod outputs and retry guardrails.",
+          "skills": ["LangGraph", "LangChain", "Zod", "Node.js"],
+          "metrics": []
+        },
+        {
+          "id": "proj_1_b2",
+          "text": "Implemented deterministic resume validation and local embedding retrieval to prevent AI hallucinations.",
+          "skills": ["Node.js", "MongoDB"],
+          "metrics": []
+        }
+      ]
+    },
+    {
+      "id": "proj_2",
+      "name": "Full Stack Task Tracker",
+      "link": "https://github.com/example/task-tracker",
+      "summary": "React and Node.js task management application with MongoDB persistence.",
+      "bullets": [
+        {
+          "id": "proj_2_b1",
+          "text": "Built responsive React dashboard integrated with Node.js REST APIs and MongoDB.",
+          "skills": ["React", "Node.js", "REST APIs", "MongoDB"],
+          "metrics": []
+        }
+      ]
+    }
+  ],
+  "education": [
+    {
+      "id": "edu_1",
+      "institution": "State Institute of Technology",
+      "degree": "B.Tech",
+      "field": "Computer Science",
+      "startDate": "2020-08",
+      "endDate": "2024-05",
+      "gpa": "8.2"
+    }
+  ],
+  "certifications": []
+}

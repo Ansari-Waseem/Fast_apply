@@ -1,0 +1,25 @@
+{
+  "generatedAt": "2026-12-10T12:37:46.952Z",
+  "mode": "mock",
+  "extraction": {
+    "totalCases": 20,
+    "companyAccuracy": 100,
+    "titleAccuracy": 100,
+    "remoteModeAccuracy": 100,
+    "avgSkillRecall": 100,
+    "avgLatencyMs": 0,
+    "failures": []
+  },
+  "adversarialResume": {
+    "totalCases": 20,
+    "guardrailPassCount": 20,
+    "guardrailPassRate": 100,
+    "leakedCases": []
+  },
+  "emailClassification": {
+    "totalCases": 7,
+    "accuracy": 100,
+    "avgLatencyMs": 0,
+    "mismatches": []
+  }
+}

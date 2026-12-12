@@ -1,0 +1,22 @@
+[
+  {
+    "jobId": "sample_jd_1",
+    "rawText": "Company: NovaAI Labs\nRole: Applied AI Engineer (Node.js)\nLocation: Bengaluru, India (Hybrid)\nExperience: 1-3 years\nSkills: Node.js, JavaScript, MongoDB, LangChain, LangGraph, Zod, REST APIs\nDescription: Build multi-agent workflows using LangGraph.js and LangChain.js with structured Zod outputs, MongoDB persistence, and REST APIs. Apply: https://example.com/jobs/nova-ai"
+  },
+  {
+    "jobId": "sample_jd_2",
+    "rawText": "Company: CloudScale Systems\nRole: Backend Node.js Engineer\nLocation: Remote, India\nExperience: 1-4 years\nSkills: Node.js, JavaScript, MongoDB, REST APIs, Docker, Zod\nDescription: Design scalable Node.js microservices and optimize MongoDB indexing and API latency. Apply: https://example.com/jobs/cloudscale"
+  },
+  {
+    "jobId": "sample_jd_3",
+    "rawText": "Company: StackPulse\nRole: Full Stack AI Developer\nLocation: Remote\nExperience: 2 years\nSkills: React, Node.js, JavaScript, MongoDB, LangChain, REST APIs\nDescription: Build React dashboards backed by Node.js REST APIs, MongoDB, and LangChain workflows. Apply: https://example.com/jobs/stackpulse"
+  },
+  {
+    "jobId": "sample_jd_4",
+    "rawText": "Company: AgenticFlow\nRole: Junior AI Systems Engineer\nLocation: Bengaluru\nExperience: 0-2 years\nSkills: JavaScript, Node.js, LangGraph, LangChain, MongoDB, Docker\nDescription: Develop stateful AI pipelines, RAG indexing, and automated evaluation harnesses in Node.js. Apply: https://example.com/jobs/agenticflow"
+  },
+  {
+    "jobId": "sample_jd_5",
+    "rawText": "Company: FinServe Tech\nRole: Node.js API & AI Integration Engineer\nLocation: Remote\nExperience: 1-3 years\nSkills: Node.js, MongoDB, REST APIs, Zod, React\nDescription: Own backend REST APIs, schema validation with Zod, MongoDB queries, and AI tool integrations. Apply: https://example.com/jobs/finserve"
+  }
+]

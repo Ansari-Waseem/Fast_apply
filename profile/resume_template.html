@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: Georgia, "Times New Roman", Times, serif;
+      color: #111827;
+      font-size: 9.2pt;
+      line-height: 1.32;
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 1px solid #111827;
+      padding-bottom: 5px;
+      margin-bottom: 7px;
+      gap: 12px;
+    }
+    h1 {
+      font-size: 16pt;
+      margin: 0 0 2px 0;
+      letter-spacing: 0.2px;
+    }
+    .headline {
+      font-size: 9.6pt;
+      color: #1f2937;
+      font-weight: 700;
+    }
+    .contact {
+      text-align: right;
+      font-size: 8.6pt;
+      color: #1f2937;
+      line-height: 1.35;
+    }
+    section {
+      margin-bottom: 7px;
+    }
+    h2 {
+      font-size: 9.6pt;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      border-bottom: 0.75px solid #6b7280;
+      padding-bottom: 1.5px;
+      margin: 0 0 4px 0;
+      color: #111827;
+    }
+    .summary {
+      font-size: 9pt;
+    }
+    .skills-grid {
+      font-size: 8.9pt;
+      line-height: 1.35;
+    }
+    .skill-row {
+      margin-bottom: 1.5px;
+    }
+    .entry {
+      margin-bottom: 5px;
+    }
+    .entry-head {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 9.3pt;
+    }
+    .entry-sub {
+      display: flex;
+      justify-content: space-between;
+      font-style: italic;
+      color: #374151;
+      font-size: 8.6pt;
+      margin-bottom: 1.5px;
+    }
+    ul {
+      margin: 2px 0 0 16px;
+      padding: 0;
+    }
+    li {
+      margin-bottom: 1.5px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>{{FULL_NAME}}</h1>
+      <div class="headline">{{HEADLINE}}</div>
+    </div>
+    <div class="contact">{{CONTACT_BLOCK}}</div>
+  </header>
+
+  <section>
+    <h2>Summary</h2>
+    <div class="summary">{{SUMMARY}}</div>
+  </section>
+
+  <section>
+    <h2>Technical Skills</h2>
+    <div class="skills-grid">{{SKILLS_BLOCK}}</div>
+  </section>
+
+  {{EXPERIENCE_SECTION}}
+  {{PROJECTS_SECTION}}
+  {{EDUCATION_SECTION}}
+  {{CERTIFICATIONS_SECTION}}
+</body>
+</html>
