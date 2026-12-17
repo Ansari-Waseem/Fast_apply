@@ -126,6 +126,8 @@ describe("M3 Application Prep, Cap Queue & Tracking", () => {
     });
     assert.equal(cleanRes.status, "prepared");
     assert.ok(cleanRes.prepPackage.answers.whyGoodFit.length > 10);
+    assert.ok(cleanRes.prepPackage.answers.interviewPrep.reviseTopics.length > 0);
+    assert.ok(cleanRes.prepPackage.answers.interviewPrep.likelyQuestions.length > 0);
   });
 
   it("dispatches highest-score jobs first up to dailyApplications cap and queues overflow", async () => {

@@ -19,6 +19,8 @@ import {
   parseGreenhouseResponse,
   parseLeverResponse,
   extractJsonLdJobs,
+  fetchCareerPagesFromSheet,
+  resolveCareerUrl,
   runCareerPageAgent,
 } from "../src/agents/careerPage.js";
 import { runDiscoveryCycle } from "../src/agents/orchestrator.js";
@@ -200,6 +202,8 @@ describe("M2 Job Discovery, Deduplication & Orchestrator", () => {
       configPath: path.resolve("config.json"),
       envOverride: { NODE_ENV: "test" },
     });
+    config.careerPagesSheetUrl = null;
+    config.matching.preferredTitles = ["AI Systems Engineer"];
     config.careerPages = [
       { company: "Acme", url: "https://boards.greenhouse.io/acme", atsType: "greenhouse" },
     ];
@@ -259,6 +263,7 @@ describe("M2 Job Discovery, Deduplication & Orchestrator", () => {
       emails,
       fetchFn: mockFetch,
       processDiscovered: false,
+      now: new Date("2026-12-10T08:00:00Z"),
     });
     assert.equal(run1.emailStats.insertedCount, 3);
     assert.equal(run1.emailStats.unmatchedCount, 1);
@@ -282,6 +287,7 @@ describe("M2 Job Discovery, Deduplication & Orchestrator", () => {
       ],
       fetchFn: mockFetch,
       processDiscovered: false,
+      now: new Date("2026-12-10T08:00:00Z"),
     });
 
     assert.equal(run2.emailStats.emailsSkipped, 3);
@@ -303,6 +309,7 @@ describe("M2 Job Discovery, Deduplication & Orchestrator", () => {
       configPath: path.resolve("config.json"),
       envOverride: { NODE_ENV: "test" },
     });
+    config.careerPagesSheetUrl = null;
     config.llm.dailyCallBudget = 0; // force exhausted budget
 
     const res = await runDiscoveryCycle({
@@ -327,5 +334,91 @@ describe("M2 Job Discovery, Deduplication & Orchestrator", () => {
     assert.equal(res.processedJobs, 0);
     const events = await db.collection("events").findAll();
     assert.ok(events.some((e) => e.action === "llm_budget_exhausted"));
+  });
+
+  it("loads Google Sheet CSV, resolves career URL, and pre-filters 48h & niche titles", async () => {
+    const csv = [
+      "Company Name,Official Website,URL Verified",
+      "NovaAI,https://novaai.example.com,Verified",
+      "DeadCorp,https://dead.example.com,Unverified",
+    ].join("\n");
+
+    const now = new Date("2026-12-14T12:00:00Z");
+    const mockFetch = async (url) => {
+      if (url.includes("sheet.csv")) {
+        return { ok: true, text: async () => csv };
+      }
+      if (url === "https://novaai.example.com/robots.txt") {
+        return { ok: true, text: async () => "User-agent: *\nAllow: /" };
+      }
+      if (url === "https://novaai.example.com") {
+        return {
+          ok: true,
+          text: async () => `<html><body><a href="https://boards.greenhouse.io/novaai">Careers</a></body></html>`,
+        };
+      }
+      if (url.includes("boards-api.greenhouse.io/v1/boards/novaai/jobs")) {
+        return {
+          ok: true,
+          json: async () => ({
+            jobs: [
+              {
+                id: 1,
+                title: "Full-Stack AI Engineer",
+                location: { name: "Remote" },
+                absolute_url: "https://boards.greenhouse.io/novaai/jobs/1",
+                updated_at: "2026-12-14T06:00:00Z", // 6h old -> KEEP
+                content: "Node.js, React, RAG",
+              },
+              {
+                id: 2,
+                title: "Full-Stack AI Engineer",
+                location: { name: "Remote" },
+                absolute_url: "https://boards.greenhouse.io/novaai/jobs/2",
+                updated_at: "2026-12-01T06:00:00Z", // 13 days old -> DROP
+                content: "Old job",
+              },
+              {
+                id: 3,
+                title: "HR Recruiter",
+                location: { name: "Mumbai" },
+                absolute_url: "https://boards.greenhouse.io/novaai/jobs/3",
+                updated_at: "2026-12-14T08:00:00Z", // non-tech title -> DROP
+                content: "HR role",
+              },
+            ],
+          }),
+        };
+      }
+      return { ok: false, status: 404, text: async () => "" };
+    };
+
+    const entries = await fetchCareerPagesFromSheet("https://example.com/sheet.csv", {
+      fetchFn: mockFetch,
+    });
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].company, "NovaAI");
+
+    const resolved = await resolveCareerUrl(entries[0], { fetchFn: mockFetch });
+    assert.equal(resolved, "https://boards.greenhouse.io/novaai");
+
+    const db = createInMemoryDb();
+    const jobsRepo = createJobsRepository(db);
+    const stats = await runCareerPageAgent({
+      careerPages: entries,
+      jobsRepo,
+      db,
+      fetchFn: mockFetch,
+      preferredTitles: ["Full-Stack", "AI Engineer"],
+      recencyDays: 2,
+      now,
+    });
+
+    assert.equal(stats.insertedCount, 1);
+    assert.equal(stats.filteredOutCount, 2);
+
+    // Second run should reuse cached resolved URL from career_cache
+    const cached = await db.collection("career_cache").findOne({ sourceUrl: "https://novaai.example.com" });
+    assert.equal(cached.resolvedUrl, "https://boards.greenhouse.io/novaai");
   });
 });

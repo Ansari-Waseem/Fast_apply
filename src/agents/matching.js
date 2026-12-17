@@ -98,7 +98,8 @@ export async function computeHybridScore({ extracted, profile, embeddingsClient 
   }
 
   // 1. Skill overlap (0..60)
-  const skillRatio = required.length > 0 ? matchedSkills.length / required.length : 0.5;
+  // For short email-alert snippets with no skill list, rely on Title/Location filter pass (0.85)
+  const skillRatio = required.length > 0 ? matchedSkills.length / required.length : 0.85;
   const skillScore = Math.round(skillRatio * 60);
 
   // 2. Semantic similarity via embeddings (0..25)

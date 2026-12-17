@@ -1,7 +1,7 @@
 import path from "node:path";
 import { COLLECTIONS } from "../db/client.js";
 import { runEmailDiscoveryAgent } from "./emailDiscovery.js";
-import { runCareerPageAgent } from "./careerPage.js";
+import { fetchCareerPagesFromSheet, runCareerPageAgent } from "./careerPage.js";
 import { buildJobPipelineGraph } from "../graphs/jobPipelineGraph.js";
 import { buildResumeHtml, renderResumePdf } from "../services/pdf.js";
 import { setAgentLiveState } from "../ui/telemetry.js";
@@ -107,18 +107,36 @@ export async function runDiscoveryCycle({
     const remainingDiscoverySlots = Math.max(0, maxDiscovery - emailStats.insertedCount);
     let careerStats = { pagesChecked: 0, robotsBlocked: 0, insertedCount: 0, duplicateCount: 0 };
 
-    if ((config.careerPages ?? []).length > 0 && remainingDiscoverySlots > 0) {
+    let allCareerPages = [...(config.careerPages ?? [])];
+    if (config.careerPagesSheetUrl && remainingDiscoverySlots > 0) {
+      try {
+        const sheetEntries = await fetchCareerPagesFromSheet(config.careerPagesSheetUrl, {
+          fetchFn,
+          logger,
+        });
+        allCareerPages = [...allCareerPages, ...sheetEntries];
+      } catch (sheetErr) {
+        logger?.warn({ error: sheetErr.message }, "Failed to fetch careerPagesSheetUrl; using config.careerPages only");
+      }
+    }
+
+    if (allCareerPages.length > 0 && remainingDiscoverySlots > 0) {
       setAgentLiveState("career_page", "running", "checking career pages");
       careerStats = await withRetry(
         () =>
           runCareerPageAgent({
-            careerPages: config.careerPages,
+            careerPages: allCareerPages,
             jobsRepo,
+            db,
             auditStore,
             fetchFn,
             robotsChecker,
             logger,
             maxJobs: remainingDiscoverySlots,
+            maxPages: config.maxCareerPagesPerRun ?? 500,
+            preferredTitles: config.matching?.preferredTitles ?? [],
+            recencyDays: config.matching?.recencyDays ?? 2,
+            now,
           }),
         { maxRetries: config.caps?.maxRetries ?? 2, baseDelayMs: 50, logger }
       );

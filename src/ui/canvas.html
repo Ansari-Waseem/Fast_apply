@@ -344,7 +344,8 @@
       background: var(--sand);
       border: 1.5px solid var(--border);
       border-radius: 12px;
-      overflow: hidden;
+      flex-shrink: 0;
+      overflow-x: auto;
     }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th {
@@ -480,9 +481,9 @@
       <span class="live-pill" id="sseStatus"><span class="dot pulse"></span><span>Live</span></span>
     </div>
     <div class="tabs">
-      <button class="tab-btn active" data-tab="canvas">Workflow Canvas</button>
-      <button class="tab-btn" data-tab="jobs">Jobs & Resumes</button>
-      <button class="tab-btn" data-tab="emails">Emails & Follow-Ups</button>
+      <button class="tab-btn active" data-tab="jobs">Jobs & Resumes</button>
+      <button class="tab-btn" data-tab="canvas">Workflow Canvas</button>
+      <button class="tab-btn" data-tab="emails">Emails & Replies</button>
       <button class="tab-btn" data-tab="activity">Live Activity</button>
     </div>
     <div class="stats-inline" id="statsInline"></div>
@@ -490,7 +491,7 @@
 
   <div class="demo-bar">
     <div class="demo-btns">
-      <span class="demo-label">Instant Demo:</span>
+      <span class="demo-label">Quick Actions:</span>
       <button class="demo-btn primary" data-demo="/api/demo/inject-job">+ Inject Test Job</button>
       <button class="demo-btn" id="openJdModalBtn">Paste Real JD</button>
       <button class="demo-btn" data-demo="/api/demo/run-discovery">Run Discovery</button>
@@ -507,7 +508,7 @@
   </div>
 
   <!-- TAB 1: WORKFLOW CANVAS -->
-  <section class="view active" id="view-canvas">
+  <section class="view" id="view-canvas">
     <div class="viewport" id="viewport">
       <div class="world" id="world">
         <svg class="wires" id="wires"></svg>
@@ -524,7 +525,7 @@
   </section>
 
   <!-- TAB 2: JOBS & RESUMES -->
-  <section class="view" id="view-jobs">
+  <section class="view active" id="view-jobs">
     <div class="page">
       <div id="localPdfsSection"></div>
       <div class="toolbar">
@@ -549,6 +550,7 @@
               <th>Status</th>
               <th>Resume PDF</th>
               <th>Apply</th>
+              <th>Prep</th>
             </tr>
           </thead>
           <tbody id="jobsTableBody"></tbody>
@@ -614,9 +616,23 @@
     </div>
   </div>
 
+  <!-- 10-Min Interview Cheat Sheet Modal -->
+  <div class="modal-backdrop" id="prepModal">
+    <div class="modal-card">
+      <div class="drawer-head">
+        <div>
+          <div style="font-size:15px;font-weight:700;" id="prepModalTitle">10-Min Interview Cheat Sheet</div>
+          <div style="font-size:12px;color:var(--muted);" id="prepModalSub"></div>
+        </div>
+        <button class="close-btn" id="closePrepModalBtn">✕</button>
+      </div>
+      <div id="prepModalBody" style="display:flex;flex-direction:column;gap:12px;"></div>
+    </div>
+  </div>
+
   <script>
     let snapshot = null;
-    let activeTab = "canvas";
+    let activeTab = "jobs";
     let selectedAgentId = null;
     let jobFilter = "all";
     let jobSearchText = "";
@@ -740,12 +756,34 @@
       return new Date(iso).toLocaleDateString([], { day: "2-digit", month: "short" });
     }
 
+    function friendlyStatus(status) {
+      const map = {
+        discovered: "New",
+        extracted: "Read",
+        matched: "Good Match",
+        resume_ready: "Resume Ready",
+        awaiting_approval: "Waiting for You",
+        approved: "Approved",
+        prepared: "Ready to Apply",
+        applied: "Applied",
+        under_review: "Under Review",
+        info_requested: "Info Requested",
+        interview: "Interview",
+        offer: "Offer",
+        rejected: "Closed",
+        low_match: "Low Fit",
+        filtered: "Skipped",
+        queued_cap: "Queued",
+        needs_manual: "Manual Check",
+      };
+      return map[status] || status;
+    }
+
     function renderStats(ov) {
       document.getElementById("statsInline").innerHTML = `
         <div class="stat-chip"><span>Jobs</span>${ov.totalJobs}</div>
-        <div class="stat-chip"><span>Matched</span>${ov.matchedJobs}</div>
+        <div class="stat-chip"><span>Matches</span>${ov.matchedJobs}</div>
         <div class="stat-chip"><span>Applied</span>${ov.appliedToday}/${ov.dailyApplicationCap}</div>
-        <div class="stat-chip"><span>LLM</span>${ov.llmCalls24h}/${ov.dailyLlmBudget}</div>
       `;
     }
 
@@ -907,12 +945,55 @@
             <td>${esc(j.title)}</td>
             <td>${esc(j.source)}</td>
             <td><span class="badge ${j.matchScore >= 70 ? "good" : ""}">${j.matchScore}/100</span></td>
-            <td><span class="badge ${j.status === "applied" || j.status === "interview" ? "warm" : ""}">${esc(j.status)}</span></td>
+            <td><span class="badge ${j.status === "applied" || j.status === "interview" ? "warm" : ""}">${esc(friendlyStatus(j.status))}</span></td>
             <td>${j.drivePdfUrl ? `<a class="link-btn" href="${esc(j.drivePdfUrl)}" target="_blank">Open PDF</a>` : "—"}</td>
             <td>${j.applyUrl ? `<a class="link-btn" href="${esc(j.applyUrl)}" target="_blank">Apply Link</a>` : "—"}</td>
+            <td>${j.interviewPrep ? `<button class="link-btn" data-prep-id="${esc(j.jobId)}">10-Min Prep</button>` : "—"}</td>
           </tr>`).join("")
-        : `<tr><td colspan="8" style="text-align:center;color:var(--muted);">No jobs match this date/filter.</td></tr>`;
+        : `<tr><td colspan="9" style="text-align:center;color:var(--muted);">No jobs match this date/filter.</td></tr>`;
+
+      document.querySelectorAll("[data-prep-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const job = (snapshot?.jobsList || []).find((x) => x.jobId === btn.dataset.prepId);
+          if (job?.interviewPrep) openPrepModal(job);
+        });
+      });
     }
+
+    function openPrepModal(job) {
+      const p = job.interviewPrep || {};
+      document.getElementById("prepModalTitle").textContent = "10-Min Interview Cheat Sheet";
+      document.getElementById("prepModalSub").textContent = `${job.company} · ${job.title}`;
+      const listHtml = (items) =>
+        (items && items.length)
+          ? `<ul style="margin:6px 0 0 18px;padding:0;line-height:1.55;">${items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`
+          : `<div style="color:var(--muted);margin-top:4px;">None listed.</div>`;
+
+      document.getElementById("prepModalBody").innerHTML = `
+        <div>
+          <div class="section-title">Revise Before Interview (4–5 Core Topics)</div>
+          <div class="box">${listHtml(p.reviseTopics)}</div>
+        </div>
+        <div>
+          <div class="section-title">Brush Up (Gap Topics)</div>
+          <div class="box">${listHtml(p.gapTopics)}</div>
+        </div>
+        ${p.projectToPitch ? `
+        <div>
+          <div class="section-title">Project to Pitch</div>
+          <div class="box">${esc(p.projectToPitch)}</div>
+        </div>` : ""}
+        <div>
+          <div class="section-title">Likely Interview Questions</div>
+          <div class="box">${listHtml(p.likelyQuestions)}</div>
+        </div>
+      `;
+      document.getElementById("prepModal").classList.add("open");
+    }
+
+    document.getElementById("closePrepModalBtn").onclick = () => {
+      document.getElementById("prepModal").classList.remove("open");
+    };
 
     function renderEmailsAndDrafts() {
       const drafts = (snapshot?.draftsList || []).filter((d) => matchesSelectedDate(d.updatedAt));

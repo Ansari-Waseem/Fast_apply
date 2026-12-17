@@ -209,6 +209,26 @@ export function createTelegramService({
           "",
           `Experience & Location:\n${prepPackage.answers.experienceAndLocation}`
         );
+
+        const prep = prepPackage.answers.interviewPrep;
+        if (prep?.reviseTopics?.length || prep?.likelyQuestions?.length) {
+          lines.push("", "10-Min Interview Cheat Sheet:");
+          if (prep.reviseTopics?.length) {
+            lines.push(`Revise: ${prep.reviseTopics.join(" | ")}`);
+          }
+          if (prep.gapTopics?.length) {
+            lines.push(`Brush Up: ${prep.gapTopics.join(" | ")}`);
+          }
+          if (prep.projectToPitch) {
+            lines.push(`Pitch Project: ${prep.projectToPitch}`);
+          }
+          if (prep.likelyQuestions?.length) {
+            lines.push("Likely Questions:");
+            for (const q of prep.likelyQuestions.slice(0, 3)) {
+              lines.push(`• ${q}`);
+            }
+          }
+        }
       }
 
       const header = isManual ? "Manual Action Needed" : "Application Package Ready";

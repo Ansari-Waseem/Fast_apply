@@ -1,6 +1,6 @@
 # AI Evaluation Report
 
-- **Generated At**: 2026-12-10T12:37:46.952Z
+- **Generated At**: 2026-12-14T15:00:12.591Z
 - **Mode**: mock
 
 ## 1. Job Extraction Eval

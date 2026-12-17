@@ -31,7 +31,11 @@
       "AI Automation",
       "GenAI",
       "LLM",
-      "Backend & AI"
+      "Backend & AI",
+      "Node JS",
+      "Node.js",
+      "MERN",
+      "Software Engineer"
     ],
     "preferredLocations": [
       "Mumbai",
@@ -40,11 +44,11 @@
       "Nashik"
     ],
     "remotePreference": "any",
-    "recencyDays": 3,
+    "recencyDays": 2,
     "blacklistedCompanies": []
   },
   "schedules": {
-    "discoveryCron": "0 9,18 * * *",
+    "discoveryCron": "0 9 * * *",
     "gmailPollCron": "*/15 * * * *",
     "dailySummaryCron": "0 21 * * *"
   },
@@ -61,5 +65,7 @@
     ],
     "driveRootFolderName": "Job Applications"
   },
+  "careerPagesSheetUrl": "https://docs.google.com/spreadsheets/d/15InGHsnv8ZsWe8e62YivBv3_QctbrkNZbaKRIRlYlzI/export?format=csv",
+  "maxCareerPagesPerRun": 500,
   "careerPages": []
 }

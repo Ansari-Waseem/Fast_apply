@@ -5,6 +5,20 @@ export const ApplicationPrepSchema = z.object({
   whyGoodFit: z.string().min(1),
   relevantProjectSummary: z.string().min(1),
   experienceAndLocation: z.string().min(1),
+  interviewPrep: z
+    .object({
+      reviseTopics: z.array(z.string()).default([]),
+      gapTopics: z.array(z.string()).default([]),
+      likelyQuestions: z.array(z.string()).default([]),
+      projectToPitch: z.string().default(""),
+    })
+    .optional()
+    .default({
+      reviseTopics: [],
+      gapTopics: [],
+      likelyQuestions: [],
+      projectToPitch: "",
+    }),
 });
 
 const CAPTCHA_RE =
@@ -118,16 +132,23 @@ export async function runApplicationPrepAgent({
   const company = job.extracted?.company ?? job.company ?? "Company";
   const title = job.extracted?.title ?? job.title ?? "Role";
   const reqSkills = job.extracted?.requiredSkills ?? job.requiredSkills ?? [];
+  const missingSkills = job.matchDetails?.breakdown?.missingSkills ?? [];
 
   const prompt = [
-    "Answer common job application questions by returning a structured JSON object with exactly 3 short, truthful fields strictly grounded in master_profile:",
+    "Answer common job application questions AND create a crisp 10-minute interview cheat sheet by returning structured JSON strictly grounded in master_profile:",
     "- whyGoodFit: 2 concise sentences explaining fit based only on profile skills/projects.",
     "- relevantProjectSummary: 1-2 sentences highlighting the single most relevant project from master_profile.",
     "- experienceAndLocation: 1 short sentence stating exact yearsOfExperience and location from master_profile.",
-    "STRICT RULES: Never invent years of experience, notice period, salary, or skills not in master_profile. Do not add extra questions.",
+    "- interviewPrep:",
+    "  * reviseTopics: 4-5 short bullet topics from the JD stack to revise 10 minutes before the interview.",
+    "  * gapTopics: 1-3 short brush-up topics for missing/adjacent skills (empty array if none).",
+    "  * likelyQuestions: 3 short likely interview questions for this role.",
+    "  * projectToPitch: 1 sentence naming the best verified project from master_profile to explain.",
+    "STRICT RULES: Never invent years of experience, notice period, salary, or skills not in master_profile.",
     "",
     `TARGET ROLE: ${title} at ${company}`,
     `REQUIRED SKILLS: ${reqSkills.join(", ") || "See job summary"}`,
+    `MISSING / BRUSH-UP SKILLS: ${missingSkills.join(", ") || "None"}`,
     "",
     "MASTER PROFILE:",
     JSON.stringify({
@@ -152,6 +173,16 @@ export async function runApplicationPrepAgent({
     relevantProjectSummary:
       profile.projects?.[0]?.summary ?? profile.basics.summary,
     experienceAndLocation: `${profile.basics.yearsOfExperience} years of experience; based in ${profile.basics.location}.`,
+    interviewPrep: {
+      reviseTopics: reqSkills.length ? reqSkills.slice(0, 5) : ["Node.js", "REST APIs", "MongoDB", "React"],
+      gapTopics: missingSkills.slice(0, 3),
+      likelyQuestions: [
+        `Walk me through your ${profile.projects?.[0]?.name ?? "key"} architecture.`,
+        "How do you handle API validation, errors, and database indexing?",
+        "How do you prevent LLM hallucinations in production?",
+      ],
+      projectToPitch: profile.projects?.[0]?.name ?? profile.basics.headline,
+    },
   };
 
   const answers = await llmClient.generateStructured(ApplicationPrepSchema, prompt, {

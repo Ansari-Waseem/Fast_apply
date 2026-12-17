@@ -263,6 +263,7 @@ export async function buildAgentSnapshot({ db, config, now = new Date() }) {
         (j.localPdfPath ? `/api/local-pdf/${encodeURIComponent(path.basename(j.localPdfPath))}` : null) ??
         (j.tailoredResume ? `/api/resume/${encodeURIComponent(j.jobId)}` : null),
       applyUrl: j.extracted?.applyUrl ?? j.applyUrl ?? null,
+      interviewPrep: j.prepPackage?.answers?.interviewPrep ?? null,
     };
   });
 

@@ -172,20 +172,9 @@ async function main() {
         logger,
       });
 
-      await runSchedulingAndFollowUpAgent({
-        applicationsRepo,
-        googleService,
-        llmClient,
-        profile,
-        followUpConfig: config.followUp,
-        auditStore,
-        telegramService,
-        logger,
-      });
-
       healthTracker.recordSuccess("monitoring");
     } catch (err) {
-      logger.error({ error: err.message }, "Scheduled Gmail monitoring/scheduling cycle failed");
+      logger.error({ error: err.message }, "Scheduled Gmail monitoring cycle failed");
       await healthTracker.recordFailure("monitoring", err);
     }
   };

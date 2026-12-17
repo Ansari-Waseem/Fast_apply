@@ -46,6 +46,8 @@ export const ConfigSchema = z.object({
     scopes: z.array(z.string().url()).min(1),
     driveRootFolderName: z.string().min(1).default("Job Applications"),
   }),
+  careerPagesSheetUrl: z.string().url().nullable().optional().default(null),
+  maxCareerPagesPerRun: z.number().int().positive().default(15),
   careerPages: z
     .array(
       z.object({

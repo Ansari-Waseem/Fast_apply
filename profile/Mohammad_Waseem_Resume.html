@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Mohammad Waseem - Resume</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 11mm 15mm 10mm 15mm;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    html {
+      background: #f3f4f6;
+    }
+    body {
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      color: #1f2937;
+      font-size: 8.55pt;
+      line-height: 1.33;
+      max-width: 794px;
+      margin: 24px auto;
+      padding: 42px 52px;
+      background: #ffffff;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    @media print {
+      html {
+        background: #ffffff;
+      }
+      body {
+        max-width: none;
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+      }
+    }
+
+    /* Header with left teal accent bar */
+    .header {
+      border-left: 3.5px solid #0f766e;
+      padding-left: 12px;
+      margin-bottom: 11px;
+    }
+    .header h1 {
+      font-size: 20pt;
+      font-weight: 800;
+      color: #0f172a;
+      margin: 0 0 2px 0;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      line-height: 1.1;
+    }
+    .header .headline {
+      font-size: 9.8pt;
+      font-weight: 700;
+      color: #0f766e;
+      margin: 0 0 4px 0;
+    }
+    .header .contact {
+      font-size: 8.3pt;
+      color: #4b5563;
+      line-height: 1.35;
+    }
+    .header .contact span {
+      margin-right: 10px;
+      white-space: nowrap;
+    }
+
+    /* Sections */
+    section {
+      margin-bottom: 7.5px;
+    }
+    h2 {
+      font-size: 8.8pt;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #0f172a;
+      border-bottom: 1px solid #d1d5db;
+      padding-bottom: 2.5px;
+      margin: 0 0 5px 0;
+    }
+
+    .summary {
+      font-size: 8.9pt;
+      color: #1f2937;
+      margin: 0;
+    }
+
+    /* Skills */
+    .skills-list {
+      font-size: 8.75pt;
+      line-height: 1.42;
+    }
+    .skill-row {
+      margin-bottom: 1.5px;
+    }
+    .skill-row strong {
+      color: #0f172a;
+      font-weight: 700;
+    }
+
+    /* Experience & Projects */
+    .entry {
+      margin-bottom: 5.5px;
+    }
+    .entry:last-child {
+      margin-bottom: 0;
+    }
+    .entry-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 1px;
+    }
+    .entry-title {
+      font-size: 9.2pt;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .entry-title .muted {
+      font-weight: 600;
+      color: #374151;
+    }
+    .entry-date {
+      font-size: 8.5pt;
+      font-weight: 600;
+      color: #0f766e;
+      white-space: nowrap;
+    }
+    .entry-links {
+      font-size: 8.5pt;
+      font-weight: 600;
+      color: #0f766e;
+      white-space: nowrap;
+    }
+    .entry-sub {
+      font-size: 8.3pt;
+      font-style: italic;
+      color: #4b5563;
+      margin-bottom: 2.5px;
+    }
+
+    ul {
+      margin: 2px 0 0 14px;
+      padding: 0;
+    }
+    li {
+      margin-bottom: 1.5px;
+      font-size: 8.45pt;
+      color: #1f2937;
+    }
+    li::marker {
+      color: #4b5563;
+    }
+
+    .compact-project {
+      font-size: 8.75pt;
+      color: #1f2937;
+      margin-top: 4px;
+    }
+    .compact-project strong {
+      color: #0f172a;
+    }
+    .compact-project .stack {
+      color: #374151;
+    }
+    .compact-project .link-teal {
+      color: #0f766e;
+      font-weight: 600;
+    }
+
+    /* Education */
+    .edu-line {
+      font-size: 8.85pt;
+      color: #1f2937;
+    }
+    .edu-line strong {
+      color: #0f172a;
+    }
+
+    /* Footer */
+    .footer {
+      margin-top: 10px;
+      padding-top: 6px;
+      border-top: 0.75px solid #e5e7eb;
+      font-size: 7.8pt;
+      color: #6b7280;
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <h1>Mohammad Waseem</h1>
+    <div class="headline">Full-Stack Developer &amp; AI Engineer · Node.js · React · LLM Agents · MCP</div>
+    <div class="contact">
+      <span>Nashik, Maharashtra, India</span>
+      <span>+91 91124 18687</span>
+      <span>ansariwaseem1722@gmail.com</span>
+      <span>linkedin.com/in/ansariwaseem</span>
+      <span>github.com/[add-username]</span>
+    </div>
+  </header>
+
+  <section>
+    <h2>Professional Summary</h2>
+    <p class="summary">
+      Full-stack developer building <strong>healthcare backends</strong> and <strong>AI/LLM pipelines</strong> at Noorisys. Works with Node.js, Express, TypeScript, MongoDB, Redis, Docker, and React, and has built a <strong>Model Context Protocol (MCP)</strong> server with <strong>RAG</strong> and multi-agent workflows that lets AI agents search and check out vehicles on a live escrow marketplace.
+    </p>
+  </section>
+
+  <section>
+    <h2>Technical Skills</h2>
+    <div class="skills-list">
+      <div class="skill-row"><strong>AI Engineering:</strong> LLM APIs, AI Agents, Multi-Agent Workflows, Model Context Protocol (MCP) servers, RAG</div>
+      <div class="skill-row"><strong>Backend &amp; Databases:</strong> Node.js, Express.js, TypeScript, MongoDB, Redis, Socket.IO, REST APIs, Orthanc (DICOM)</div>
+      <div class="skill-row"><strong>Frontend:</strong> React, JavaScript, Tailwind CSS, Bootstrap, Zustand, Material UI, HTML, CSS</div>
+      <div class="skill-row"><strong>Cloud, DevOps &amp; Security:</strong> Docker, Nginx, CI/CD, AWS, Vercel, Render, Cloudinary, Git, GitHub; Stripe, OAuth 2.0, JWT, RBAC, AES-256, Firebase (FCM)</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Professional Experience</h2>
+
+    <div class="entry">
+      <div class="entry-head">
+        <div class="entry-title">Backend &amp; AI Engineer <span class="muted">· Noorisys Technologies Pvt. Ltd., Nashik (Onsite)</span></div>
+        <div class="entry-date">May 2026 – Present</div>
+      </div>
+      <ul>
+        <li>Architect unified backend services and RESTful APIs powering <strong>5 web and mobile applications</strong> across healthcare and education, eliminating duplicated business logic across client platforms.</li>
+        <li>Integrated an <strong>Orthanc DICOM server</strong> for a radiology lab's image viewer, and built backend pipelines for <strong>Wound Care AI</strong> and patient queue management.</li>
+        <li>Engineered secure backend modules, <strong>Role-Based Access Control (RBAC)</strong>, and MongoDB schemas for a Healthcare Crowdfunding platform and a Student Management System.</li>
+        <li>Integrate <strong>AI/LLM pipelines</strong> to automate clinical and administrative workflows, and contribute React dashboard UI components and API integrations.</li>
+      </ul>
+    </div>
+
+    <div class="entry">
+      <div class="entry-head">
+        <div class="entry-title">Full-Stack Developer Intern <span class="muted">· Digimirai Technology, Nashik (Onsite)</span></div>
+        <div class="entry-date">Sep 2025 – Mar 2026</div>
+      </div>
+      <ul>
+        <li>Designed and deployed mobile-first client websites, including an investment advisory platform with service showcases and lead-capture forms, and improved load speed and search indexing through technical SEO, semantic HTML, and frontend performance optimization.</li>
+      </ul>
+    </div>
+
+    <div class="entry">
+      <div class="entry-head">
+        <div class="entry-title">Frontend Developer Apprentice <span class="muted">· Manal IT Services, Nashik (Onsite)</span></div>
+        <div class="entry-date">Mar 2025 – Sep 2025</div>
+      </div>
+      <ul>
+        <li>Built static and dynamic responsive websites using React, JavaScript, Bootstrap, and Tailwind CSS with reusable components, client-side form validation, REST API integration, and Git workflows.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>Projects</h2>
+
+    <div class="entry">
+      <div class="entry-head">
+        <div class="entry-title">C2C Vehicle Selling Platform — Escrow Marketplace &amp; AI Agent Server</div>
+        <div class="entry-links">Live · GitHub</div>
+      </div>
+      <div class="entry-sub">TypeScript, Node.js, Express.js, React, MongoDB, Redis, Stripe, Socket.IO, Docker, Nginx</div>
+      <ul>
+        <li>Built a <strong>TypeScript MCP server secured with OAuth 2.0</strong> so AI agents can discover vehicles and complete checkout; containerised 4 services behind Nginx with Docker Compose.</li>
+        <li>Built a 3-portal (Buyer, Seller, Admin), 48-page React marketplace featuring MongoDB geospatial search and English/French localization.</li>
+        <li>Prevented duplicate payments and protected payout data using Stripe Checkout raw-body webhook verification, idempotent escrow wallet release, automated PDFKit invoices, and AES-256 bank encryption; cut repeated catalogue queries with Redis cache-aside (300s/600s TTLs) and built authenticated Socket.IO chat with presence, moderation, and Firebase FCM alerts.</li>
+      </ul>
+    </div>
+
+    <div class="entry">
+      <div class="entry-head">
+        <div class="entry-title">WoundCare AI — Clinical Wound Assessment &amp; Monitoring Platform</div>
+        <div class="entry-links">GitHub</div>
+      </div>
+      <div class="entry-sub">Node.js, Express.js, MongoDB, Mongoose, Google Gemini Vision AI (@google/genai), Cloudinary, JWT, PDFKit, Nodemailer</div>
+      <ul>
+        <li><strong>AI-Powered Wound Diagnostics:</strong> Integrated Google Gemini Vision AI with in-memory image buffer processing (Multer) to automate 3-color tissue segmentation (granulation, slough, eschar) and clinical note drafting without duplicate cloud uploads.</li>
+        <li><strong>Multi-Tenant REST API &amp; RBAC:</strong> Engineered a scalable backend with 77 dual-routed API endpoints protected by JWT authentication, bcrypt hashing, and Role-Based Access Control (Admin, Doctor, Nurse) with strict <code>hospitalId</code> tenant isolation.</li>
+        <li><strong>Clinical Reporting &amp; Media Pipeline:</strong> Built dynamic multi-page clinical progress PDF generation (PDFKit) with automated pagination, physician digital signature attestation, and Cloudinary CDN media hosting.</li>
+        <li><strong>Security &amp; DevOps:</strong> Implemented OTP-based password recovery (Nodemailer / Brevo SMTP), HTTP security hardening (Helmet, rate limiting), structured logging (Winston, Morgan), and cloud deployment on Render.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>Education</h2>
+    <div class="edu-line">
+      <strong>B.Sc. Computer Science</strong> · M.S.G. Arts, Science &amp; Commerce College, Malegaon, Nashik (Savitribai Phule Pune University) · June 2023 – May 2026 · CGPA: 7.5
+    </div>
+  </section>
+
+  <footer class="footer">
+    Mohammad Waseem · Full-Stack Developer &amp; AI Engineer
+  </footer>
+</body>
+</html>
