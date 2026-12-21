@@ -37,6 +37,30 @@ export function detectAtsTarget(entry) {
     }
   }
 
+  if (mode === "ashby" || mode === "auto") {
+    const ashbyMatch = url.match(
+      /jobs\.ashbyhq\.com\/([^/?#]+)|api\.ashbyhq\.com\/posting-api\/job-board\/([^/?#]+)/i
+    );
+    if (ashbyMatch) {
+      return { type: "ashby", slug: ashbyMatch[1] ?? ashbyMatch[2] };
+    }
+  }
+
+  if (mode === "workday" || mode === "auto") {
+    const wdMatch = url.match(/^https?:\/\/([^.]+\.wd\d+\.myworkdayjobs\.com)(?:\/[a-z]{2}-[A-Z]{2})?\/([^/?#]+)/i);
+    if (wdMatch) {
+      const host = wdMatch[1];
+      const tenant = host.split(".")[0];
+      const site = wdMatch[2];
+      return {
+        type: "workday",
+        host,
+        apiUrl: `https://${host}/wday/cxs/${tenant}/${site}/jobs`,
+        baseUrl: `https://${host}/${site}`,
+      };
+    }
+  }
+
   return { type: "jsonld", url };
 }
 
@@ -98,6 +122,76 @@ export function parseLeverResponse(postings, company) {
         `Role: ${title}`,
         `Location: ${location}`,
         description ? `Description: ${description}` : "",
+        applyUrl ? `Apply: ${applyUrl}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    };
+  });
+}
+
+/**
+ * Normalizes Ashby Posting API JSON (`GET https://api.ashbyhq.com/posting-api/job-board/{slug}`).
+ */
+export function parseAshbyResponse(data, company) {
+  const jobs = data?.jobs ?? [];
+  return jobs.map((j) => {
+    const title = j.title ?? "Untitled Role";
+    const location = j.location ?? (j.isRemote ? "Remote" : "Unspecified");
+    const description = j.descriptionPlain || stripHtml(j.descriptionHtml ?? "");
+    const applyUrl = j.applyUrl ?? j.jobUrl ?? null;
+
+    return {
+      source: "career:ashby",
+      company,
+      title,
+      location,
+      employmentType: /full/i.test(j.employmentType ?? "") ? "full_time" : "unknown",
+      postedAt: j.publishedAt ?? null,
+      applyUrl,
+      description,
+      rawText: [
+        `Company: ${company}`,
+        `Role: ${title}`,
+        `Location: ${location}`,
+        description ? `Description: ${description}` : "",
+        applyUrl ? `Apply: ${applyUrl}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    };
+  });
+}
+
+/**
+ * Normalizes Workday CXS Job Search JSON (`POST /wday/cxs/{tenant}/{site}/jobs`).
+ */
+export function parseWorkdayResponse(data, company, baseUrl = "") {
+  const postings = data?.jobPostings ?? [];
+  return postings.map((p) => {
+    const title = p.title ?? "Untitled Role";
+    const location = p.locationsText ?? "Unspecified";
+    const ext = p.externalPath ?? "";
+    const applyUrl = ext ? `${baseUrl.replace(/\/$/, "")}${ext}` : baseUrl || null;
+    const postedText = String(p.postedOn ?? "").toLowerCase();
+    const postedAt = /today|just posted/i.test(postedText)
+      ? new Date().toISOString()
+      : /yesterday|1 day/i.test(postedText)
+        ? new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+        : null;
+
+    return {
+      source: "career:workday",
+      company,
+      title,
+      location,
+      postedAt,
+      applyUrl,
+      description: p.bulletFields ? p.bulletFields.join(" · ") : "",
+      rawText: [
+        `Company: ${company}`,
+        `Role: ${title}`,
+        `Location: ${location}`,
         applyUrl ? `Apply: ${applyUrl}` : "",
       ]
         .filter(Boolean)
@@ -409,6 +503,22 @@ export async function runCareerPageAgent({
         if (!res.ok) throw new Error(`Lever API ${res.status} for ${entry.company}`);
         const json = await res.json();
         candidates = parseLeverResponse(json, entry.company);
+      } else if (target.type === "ashby") {
+        const apiUrl = `https://api.ashbyhq.com/posting-api/job-board/${encodeURIComponent(target.slug)}`;
+        const res = await fetchFn(apiUrl, { signal: AbortSignal.timeout(10000) });
+        if (!res.ok) throw new Error(`Ashby API ${res.status} for ${entry.company}`);
+        const json = await res.json();
+        candidates = parseAshbyResponse(json, entry.company);
+      } else if (target.type === "workday") {
+        const res = await fetchFn(target.apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ appliedFacets: {}, limit: 20, offset: 0, searchText: "" }),
+          signal: AbortSignal.timeout(10000),
+        });
+        if (!res.ok) throw new Error(`Workday API ${res.status} for ${entry.company}`);
+        const json = await res.json();
+        candidates = parseWorkdayResponse(json, entry.company, target.baseUrl);
       } else {
         const res = await fetchFn(entry.url, { signal: AbortSignal.timeout(10000) });
         if (!res.ok) throw new Error(`Career page HTTP ${res.status} for ${entry.company}`);
@@ -464,4 +574,93 @@ export async function runCareerPageAgent({
     duplicateCount,
     filteredOutCount,
   };
+}
+
+/**
+ * Syncs fresh 24-48h ATS jobs across all companies ONCE into the shared `central_jobs` pool.
+ */
+export async function syncCentralAtsPool({
+  centralJobsRepo,
+  careerPages = [],
+  recencyDays = 2,
+  maxJobs = 500,
+  fetchFn = globalThis.fetch,
+  robotsChecker = null,
+  logger = null,
+  now = new Date(),
+}) {
+  const proxyRepo = {
+    async upsertDiscoveredJob(candidate) {
+      const res = await centralJobsRepo.upsertCentralJob(candidate);
+      return {
+        inserted: res.inserted,
+        duplicate: res.cached,
+        job: { ...res.job, jobId: res.job?.dedupeKey },
+      };
+    },
+  };
+
+  return runCareerPageAgent({
+    careerPages,
+    jobsRepo: proxyRepo,
+    recencyDays,
+    preferredTitles: [],
+    maxJobs,
+    fetchFn,
+    robotsChecker,
+    logger,
+    now,
+  });
+}
+
+/**
+ * Copies matching fresh jobs from `central_jobs` into a specific user's `jobsRepo` in milliseconds.
+ */
+export async function routeCentralJobsToUser({
+  centralJobsRepo,
+  jobsRepo,
+  auditStore = null,
+  targetRoles = [],
+  locations = [],
+  maxAgeHours = 48,
+  limit = 50,
+  now = new Date(),
+}) {
+  const matches = await centralJobsRepo.findRecentMatchingJobs({
+    roles: targetRoles,
+    locations,
+    maxAgeHours,
+    limit,
+    now,
+  });
+
+  let insertedCount = 0;
+  let duplicateCount = 0;
+  for (const job of matches) {
+    const res = await jobsRepo.upsertDiscoveredJob({
+      dedupeKey: job.dedupeKey,
+      source: job.source,
+      company: job.company,
+      title: job.title,
+      location: job.location,
+      description: job.description,
+      rawText: job.rawText,
+      applyUrl: job.applyUrl,
+      postedAt: job.postedAt,
+    });
+    if (res.inserted) {
+      insertedCount += 1;
+      await auditStore?.logEvent({
+        entityType: "job",
+        entityId: res.job.jobId,
+        action: "job_routed_from_central_pool",
+        actor: "central_pool",
+        details: { company: job.company, title: job.title, source: job.source },
+      });
+    } else if (res.duplicate) {
+      duplicateCount += 1;
+    }
+  }
+
+  return { checkedCount: matches.length, insertedCount, duplicateCount };
 }

@@ -18,3 +18,14 @@ logs/
 tmp/
 .DS_Store
 Thumbs.db
+/docs
+/evals
+/evals_all
+/scripts
+/tests 
+/temp
+/tokens
+uploads/
+output/
+dist/
+/profile

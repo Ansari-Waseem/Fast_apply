@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Fast Apply — Safe Autofill",
+  "version": "1.0.0",
+  "description": "1-click autofill for job applications with your truthful tailored resume PDF and Q&A.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": [
+    "http://127.0.0.1:3849/*",
+    "http://localhost:3849/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Fast Apply"
+  }
+}

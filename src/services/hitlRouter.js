@@ -12,10 +12,17 @@ export function createHitlDecisionHandler({
   auditStore = null,
   telegramService = null,
   googleService = null,
+  chatId = null,
   fetchFn = globalThis.fetch,
   logger = null,
 }) {
-  return async function handleTelegramDecision({ actionType = "decision", decision, entityId }) {
+  return async function handleTelegramDecision({
+    actionType = "decision",
+    decision,
+    entityId,
+    chatId: decisionChatId = null,
+  }) {
+    const targetChatId = decisionChatId ?? chatId;
     if (actionType === "draft") {
       if (decision === "discard") {
         await auditStore?.logEvent({
@@ -24,7 +31,10 @@ export function createHitlDecisionHandler({
           action: "draft_discarded",
           actor: "owner",
         });
-        await telegramService?.sendText(`Draft ${entityId} marked as discarded (kept unsent).`);
+        await telegramService?.sendText(
+          `Draft ${entityId} marked as discarded (kept unsent).`,
+          targetChatId ?? undefined
+        );
         return { status: "discarded" };
       }
 
@@ -45,7 +55,10 @@ export function createHitlDecisionHandler({
           approvalEventId: approvalEvent?.eventId ?? `owner_${Date.now()}`,
         });
 
-        await telegramService?.sendText(`Approved Gmail draft ${entityId} has been sent.`);
+        await telegramService?.sendText(
+          `Approved Gmail draft ${entityId} has been sent.`,
+          targetChatId ?? undefined
+        );
         return { status: "draft_sent" };
       }
 
@@ -55,7 +68,10 @@ export function createHitlDecisionHandler({
     const job = await jobsRepo.findByJobId(entityId);
     if (!job) {
       logger?.warn({ entityId }, "Telegram decision received for unknown jobId");
-      await telegramService?.sendText(`Could not find job ${entityId} in database.`);
+      await telegramService?.sendText(
+        `Could not find job ${entityId} in database.`,
+        targetChatId ?? undefined
+      );
       return { status: "not_found" };
     }
 
@@ -96,6 +112,7 @@ export function createHitlDecisionHandler({
         });
 
         await telegramService?.sendApplyPackageCard({
+          ...(targetChatId ? { chatId: targetChatId } : {}),
           job,
           prepPackage: prep.prepPackage,
           gateReason: prep.gateReason,
@@ -121,13 +138,15 @@ export function createHitlDecisionHandler({
         const res = await applicationsRepo.createApplication({ job, actor: "owner" });
         if (res.duplicate) {
           await telegramService?.sendText(
-            `Duplicate blocked: you already applied to ${job.title} at ${job.company}.`
+            `Duplicate blocked: you already applied to ${job.title} at ${job.company}.`,
+            targetChatId ?? undefined
           );
           return { status: "duplicate_blocked", application: res.application };
         }
 
         await telegramService?.sendText(
-          `Application recorded for ${job.title} at ${job.company}. Tracking replies in Gmail.`
+          `Application recorded for ${job.title} at ${job.company}. Tracking replies in Gmail.`,
+          targetChatId ?? undefined
         );
         return { status: "applied", application: res.application };
       }

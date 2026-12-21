@@ -6,11 +6,12 @@ import { emitTelemetry } from "../ui/telemetry.js";
  * Creates a repository for append-only audit events and agent run records.
  * Accepts either a real MongoDB `db` or a compatible in-memory adapter for unit tests.
  */
-export function createAuditStore(db) {
+export function createAuditStore(db, { userId = "owner" } = {}) {
   return {
     async logEvent({ entityType, entityId = null, action, actor = "system", details = {} }) {
       const event = {
         eventId: crypto.randomUUID(),
+        userId,
         timestamp: new Date(),
         entityType,
         entityId,
@@ -26,6 +27,7 @@ export function createAuditStore(db) {
     async startRun({ agent, metadata = {} }) {
       const run = {
         runId: crypto.randomUUID(),
+        userId,
         agent,
         status: "running",
         startedAt: new Date(),

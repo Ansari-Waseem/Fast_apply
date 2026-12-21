@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Job Apply Copilot — next_level Sample Screens</title>
+  <style>
+    :root {
+      --bg: #fefae0;
+      --surface: #faedcd;
+      --surface-soft: #e9edc9;
+      --accent: #d4a373;
+      --sage: #ccd5ae;
+      --text: #3b3328;
+      --muted: #786c5c;
+      --border: #e0cfa9;
+      --good: #4f6f3e;
+      --warn: #a35c2a;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+
+    /* Preview Screen Switcher Bar */
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 10px 20px; background: var(--surface); border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .brand { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+    .tag { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: var(--sage); font-weight: 600; }
+    .nav-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab-btn {
+      border: 1px solid var(--border); background: var(--bg); color: var(--text);
+      padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .container { max-width: 1060px; margin: 24px auto; padding: 0 18px 40px; }
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .card {
+      background: #fffdf5; border: 1px solid var(--border); border-radius: 14px;
+      padding: 20px; box-shadow: 0 2px 8px rgba(59,51,40,0.04);
+    }
+    .btn {
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      padding: 9px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn.good { background: var(--sage); border-color: #b7c492; }
+    .btn.sm { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
+
+    /* 1. LOGIN SCREEN */
+    .login-wrap { max-width: 460px; margin: 40px auto; text-align: center; }
+    .login-wrap h1 { margin: 0 0 8px; font-size: 24px; }
+    .login-wrap p { color: var(--muted); font-size: 14px; margin: 0 0 20px; line-height: 1.5; }
+    .feature-list { text-align: left; background: var(--surface-soft); border-radius: 10px; padding: 14px 16px; margin-bottom: 20px; font-size: 13px; line-height: 1.7; }
+    .google-btn {
+      width: 100%; padding: 12px; font-size: 15px; font-weight: 700;
+      border-radius: 10px; border: 1px solid var(--border); background: #fff; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+    }
+    .google-btn:hover { background: var(--surface); }
+
+    /* 2. ONBOARDING WIZARD */
+    .steps-head { display: flex; gap: 10px; margin-bottom: 18px; }
+    .step-pill {
+      flex: 1; text-align: center; padding: 10px; border-radius: 10px;
+      background: var(--surface); border: 1px solid var(--border); font-size: 13px; font-weight: 600; color: var(--muted);
+    }
+    .step-pill.active { background: var(--sage); color: var(--text); border-color: #aebc84; }
+    .step-pill.done { background: #e3ecd0; color: var(--good); }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 5px; color: var(--muted); }
+    .field input, .field select {
+      width: 100%; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--border); background: #fff; font-size: 13px;
+    }
+    .connect-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); margin-bottom: 12px;
+    }
+
+    /* 3. USER DASHBOARD */
+    .health-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      flex-wrap: wrap; margin-bottom: 16px;
+    }
+    .badges { display: flex; gap: 8px; flex-wrap: wrap; }
+    .badge {
+      font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 999px;
+      background: var(--surface-soft); border: 1px solid #c5d1a3; color: var(--good);
+    }
+    .badge.warn { background: #fdebd8; border-color: #e7c29e; color: var(--warn); }
+    .progress-4 {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 14px 0;
+    }
+    .p-step {
+      padding: 11px 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); font-size: 12px;
+    }
+    .p-step.done { background: var(--surface-soft); border-color: #b7c492; }
+    .p-step.working { background: var(--surface); border-color: var(--accent); font-weight: 600; }
+
+    .feed { margin-top: 10px; font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
+    .feed-item { padding: 8px 12px; background: var(--bg); border-radius: 8px; border: 1px solid var(--border); }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { background: var(--surface-soft); font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); }
+
+    /* MODAL */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(59,51,40,0.45);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 540px; background: #fffdf5; border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px; max-height: 85vh; overflow-y: auto;
+    }
+    @media (max-width: 720px) {
+      .form-grid, .progress-4 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      Job Apply Copilot <span class="tag">next_level Preview</span>
+    </div>
+    <nav class="nav-tabs">
+      <button class="tab-btn active" data-screen="login">1. Login</button>
+      <button class="tab-btn" data-screen="onboarding">2. Onboarding (3 Steps)</button>
+      <button class="tab-btn" data-screen="dashboard">3. User Dashboard</button>
+      <button class="tab-btn" data-screen="admin">4. Admin Monitor</button>
+      <a class="tab-btn" href="/" style="text-decoration:none;">Back to Live App</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- SCREEN 1: LOGIN -->
+    <section class="screen active" id="screen-login">
+      <div class="card login-wrap">
+        <h1>AI Job Apply Copilot</h1>
+        <p>Automate job discovery, 100% truthful resume tailoring, recruiter email tracking, and 10-min interview prep.</p>
+        <div class="feature-list">
+          <div>✓ Tailored PDFs saved directly to your Google Drive</div>
+          <div>✓ 1-tap Approve / Skip cards on your Telegram</div>
+          <div>✓ 10-Min Interview Cheat Sheet before every call</div>
+        </div>
+        <button class="google-btn" onclick="goScreen('onboarding')">
+          <span>G</span> Continue with Google
+        </button>
+        <p style="margin-top:12px;font-size:12px;">Uses your own Gmail &amp; Drive securely via Google OAuth.</p>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: ONBOARDING -->
+    <section class="screen" id="screen-onboarding">
+      <div class="card">
+        <h2 style="margin:0 0 14px;font-size:18px;">Quick Setup (Takes 2 Minutes)</h2>
+        <div class="steps-head">
+          <div class="step-pill done" id="pill-1">1. Connect Accounts</div>
+          <div class="step-pill active" id="pill-2">2. Upload Resume</div>
+          <div class="step-pill" id="pill-3">3. Preferences &amp; AI Key</div>
+        </div>
+
+        <div id="ob-step-1" class="connect-row">
+          <div>
+            <strong>Google Account (Gmail + Drive)</strong>
+            <div style="font-size:12px;color:var(--muted);">Connected as waseem@gmail.com</div>
+          </div>
+          <span class="badge">Connected ✓</span>
+        </div>
+
+        <div class="connect-row">
+          <div>
+            <strong>Telegram Alerts</strong>
+            <div style="font-size:12px;color:var(--muted);" id="tgStatusText">Tap once to receive job match cards &amp; 1-tap Approve buttons</div>
+          </div>
+          <button class="btn good" id="tgConnectBtn" onclick="connectTelegram()">Connect Telegram</button>
+        </div>
+
+        <div class="connect-row">
+          <div>
+            <strong>Upload Master Resume (PDF)</strong>
+            <div style="font-size:12px;color:var(--muted);" id="resumeStatusText">We only use verified skills &amp; projects from your resume (0 fake claims)</div>
+          </div>
+          <label class="btn" style="cursor:pointer;">
+            Choose PDF <input type="file" accept=".pdf" style="display:none;" onchange="mockUploadResume(this)" />
+          </label>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label>Target Roles</label>
+            <input type="text" value="Full Stack Developer, Node.js Engineer, AI Engineer" />
+          </div>
+          <div class="field">
+            <label>Preferred Locations</label>
+            <input type="text" value="Bengaluru, Hyderabad, Remote" />
+          </div>
+          <div class="field">
+            <label>Daily Applications Cap</label>
+            <select>
+              <option>5 per day</option>
+              <option selected>10 per day</option>
+              <option>15 per day</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Your Free Groq API Key (BYOK)</label>
+            <input type="password" placeholder="gsk_..." value="gsk_sample_key_1234" />
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;margin-top:18px;gap:10px;">
+          <button class="btn primary" onclick="launchAutomation()">Save &amp; Start My Automation →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: TRUST-FIRST USER DASHBOARD -->
+    <section class="screen" id="screen-dashboard">
+      <div class="card" style="margin-bottom:16px;">
+        <div class="health-bar">
+          <div class="badges">
+            <span class="badge">Google ✓</span>
+            <span class="badge">Telegram ✓</span>
+            <span class="badge">Resume ✓</span>
+            <span class="badge">AI Key ✓</span>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button class="btn good sm" id="toggleAutoBtn" onclick="toggleAutomation()">Automation: ON</button>
+            <button class="btn primary sm" onclick="simulateScan()">Run Scan Now</button>
+          </div>
+        </div>
+
+        <div style="font-size:13px;color:var(--muted);" id="scanHeadline">
+          Last run: 2 mins ago · Next scheduled run: Tomorrow 9:00 AM
+        </div>
+
+        <div class="progress-4">
+          <div class="p-step done">1. Finding Jobs<div style="color:var(--muted);margin-top:3px;">42 fresh jobs</div></div>
+          <div class="p-step done">2. Matching Resume<div style="color:var(--muted);margin-top:3px;">4 scored ≥70%</div></div>
+          <div class="p-step working" id="step3Box">3. Creating PDFs<div style="color:var(--muted);margin-top:3px;">Saved to Drive</div></div>
+          <div class="p-step">4. Sent to Telegram<div style="color:var(--muted);margin-top:3px;">Ready for 1-tap</div></div>
+        </div>
+
+        <div class="feed" id="activityFeed">
+          <div class="feed-item"><strong>12:38 PM</strong> — Scanned Gmail alerts + 1,000+ ATS boards (found 42 fresh jobs within 48h)</div>
+          <div class="feed-item"><strong>12:39 PM</strong> — Built truthful tailored PDFs for 4 matched roles and saved to your Google Drive</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px;font-size:16px;">Your Matched Jobs &amp; Prep</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Company</th>
+              <th>Role</th>
+              <th>Score</th>
+              <th>Status</th>
+              <th>Resume PDF</th>
+              <th>Apply</th>
+              <th>Prep</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Razorpay</strong></td>
+              <td>Full Stack Engineer (Node + React)</td>
+              <td><span class="badge">88/100</span></td>
+              <td>Prepared</td>
+              <td><a href="#pdf" onclick="alert('Opens tailored PDF in user Google Drive')">Open PDF</a></td>
+              <td><a href="#apply" onclick="alert('Opens Apply page; Chrome Extension autofills in 1 click!')">Apply Link</a></td>
+              <td><button class="btn sm" onclick="openPrepSample('Razorpay', 'Full Stack Engineer')">10-Min Prep</button></td>
+            </tr>
+            <tr>
+              <td><strong>Postman</strong></td>
+              <td>Software Engineer — Backend</td>
+              <td><span class="badge">81/100</span></td>
+              <td>Awaiting Telegram</td>
+              <td><a href="#pdf" onclick="alert('Opens tailored PDF in user Google Drive')">Open PDF</a></td>
+              <td><a href="#apply" onclick="alert('Opens Apply page; Chrome Extension autofills in 1 click!')">Apply Link</a></td>
+              <td><button class="btn sm" onclick="openPrepSample('Postman', 'Software Engineer — Backend')">10-Min Prep</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SCREEN 4: ADMIN MONITOR -->
+    <section class="screen" id="screen-admin">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <div>
+            <h2 style="margin:0;font-size:18px;">Admin Monitor (Your View Only)</h2>
+            <div style="font-size:12px;color:var(--muted);">Monitor all users, LLM usage, and errors across the platform</div>
+          </div>
+          <a class="btn sm" href="/" style="text-decoration:none;">Open Workflow Canvas</a>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>User</th>
+              <th>Status</th>
+              <th>Last Run</th>
+              <th>Matched / Applied</th>
+              <th>LLM Calls Today</th>
+              <th>Errors</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>waseem@gmail.com</strong></td>
+              <td><span class="badge">Active</span></td>
+              <td>2 mins ago</td>
+              <td>4 / 1</td>
+              <td>8 / 30</td>
+              <td>None</td>
+              <td><button class="btn sm" onclick="this.textContent = this.textContent === 'Pause' ? 'Resume' : 'Pause'">Pause</button></td>
+            </tr>
+            <tr>
+              <td><strong>rohan.dev@gmail.com</strong></td>
+              <td><span class="badge">Active</span></td>
+              <td>18 mins ago</td>
+              <td>6 / 3</td>
+              <td>12 / 30</td>
+              <td>None</td>
+              <td><button class="btn sm" onclick="this.textContent = this.textContent === 'Pause' ? 'Resume' : 'Pause'">Pause</button></td>
+            </tr>
+            <tr>
+              <td><strong>priya.data@gmail.com</strong></td>
+              <td><span class="badge warn">Paused</span></td>
+              <td>3 hours ago</td>
+              <td>2 / 0</td>
+              <td>30 / 30</td>
+              <td>Groq 429 limit</td>
+              <td><button class="btn sm" onclick="this.textContent = this.textContent === 'Pause' ? 'Resume' : 'Pause'">Resume</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- 10-Min Prep Sample Modal -->
+  <div class="modal-backdrop" id="prepModal">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div>
+          <strong id="prepTitle">10-Min Interview Cheat Sheet</strong>
+          <div style="font-size:12px;color:var(--muted);" id="prepSub"></div>
+        </div>
+        <button class="btn sm" onclick="document.getElementById('prepModal').classList.remove('open')">✕</button>
+      </div>
+      <div style="font-size:13px;line-height:1.6;">
+        <strong>Revise Before Interview:</strong>
+        <ul>
+          <li>Node.js event loop, async error handling &amp; REST API rate limiting</li>
+          <li>MongoDB indexing &amp; aggregation pipelines</li>
+          <li>React state management &amp; rendering performance</li>
+        </ul>
+        <strong>Brush Up (Gap):</strong>
+        <ul><li>Redis caching patterns</li></ul>
+        <strong>Project to Pitch:</strong> Multi-Agent Job Application Copilot (LangGraph + RAG)
+        <br /><br />
+        <strong>Likely Questions:</strong>
+        <ul>
+          <li>How did you prevent AI hallucinations in your resume validator?</li>
+          <li>How do you design idempotent background job pipelines?</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function goScreen(name) {
+      document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+      document.querySelectorAll(".tab-btn[data-screen]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.screen === name);
+      });
+      document.getElementById("screen-" + name).classList.add("active");
+    }
+
+    document.querySelectorAll(".tab-btn[data-screen]").forEach((btn) => {
+      btn.addEventListener("click", () => goScreen(btn.dataset.screen));
+    });
+
+    function connectTelegram() {
+      const btn = document.getElementById("tgConnectBtn");
+      btn.textContent = "Connected ✓";
+      btn.classList.add("good");
+      document.getElementById("tgStatusText").textContent = "Linked via t.me/JobCopilotBot (chatId saved)";
+    }
+
+    function mockUploadResume(input) {
+      const name = input.files?.[0]?.name || "Resume.pdf";
+      document.getElementById("resumeStatusText").textContent = `Parsed "${name}" — 4 roles & 18 verified skills ready ✓`;
+      document.getElementById("pill-2").classList.remove("active");
+      document.getElementById("pill-2").classList.add("done");
+      document.getElementById("pill-3").classList.add("active");
+    }
+
+    function launchAutomation() {
+      goScreen("dashboard");
+      simulateScan();
+    }
+
+    function toggleAutomation() {
+      const btn = document.getElementById("toggleAutoBtn");
+      const isOn = btn.textContent.includes("ON");
+      btn.textContent = isOn ? "Automation: PAUSED" : "Automation: ON";
+      btn.classList.toggle("good", !isOn);
+    }
+
+    function simulateScan() {
+      const feed = document.getElementById("activityFeed");
+      const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      feed.insertAdjacentHTML(
+        "afterbegin",
+        `<div class="feed-item"><strong>${now}</strong> — Instant scan triggered! Matching fresh jobs against your resume...</div>`
+      );
+      document.getElementById("scanHeadline").textContent = "Running scan right now... · Next scheduled run: Tomorrow 9:00 AM";
+    }
+
+    function openPrepSample(company, role) {
+      document.getElementById("prepSub").textContent = `${company} · ${role}`;
+      document.getElementById("prepModal").classList.add("open");
+    }
+  </script>
+</body>
+</html>

@@ -16,6 +16,8 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CANVAS_HTML_PATH = path.join(__dirname, "canvas.html");
+const PUBLIC_PREVIEW_HTML_PATH = path.join(__dirname, "public_preview.html");
+const ADMIN_PREVIEW_HTML_PATH = path.join(__dirname, "admin_preview.html");
 
 export const AGENT_CATALOG = [
   {
@@ -404,6 +406,30 @@ export async function createUiServer({ db, config, logger = null, port = 3848, a
       } catch (err) {
         res.writeHead(500, { "Content-Type": "text/plain" });
         res.end(`Failed to load canvas.html: ${err.message}`);
+      }
+      return;
+    }
+
+    if (urlPath === "/preview" || urlPath === "/app") {
+      try {
+        const html = fs.readFileSync(PUBLIC_PREVIEW_HTML_PATH, "utf8");
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+        res.end(html);
+      } catch (err) {
+        res.writeHead(500, { "Content-Type": "text/plain" });
+        res.end(`Failed to load public_preview.html: ${err.message}`);
+      }
+      return;
+    }
+
+    if (urlPath === "/admin") {
+      try {
+        const html = fs.readFileSync(ADMIN_PREVIEW_HTML_PATH, "utf8");
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+        res.end(html);
+      } catch (err) {
+        res.writeHead(500, { "Content-Type": "text/plain" });
+        res.end(`Failed to load admin_preview.html: ${err.message}`);
       }
       return;
     }

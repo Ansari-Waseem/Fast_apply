@@ -1,9 +1,16 @@
 import path from "node:path";
 import { COLLECTIONS } from "../db/client.js";
 import { runEmailDiscoveryAgent } from "./emailDiscovery.js";
-import { fetchCareerPagesFromSheet, runCareerPageAgent } from "./careerPage.js";
+import {
+  fetchCareerPagesFromSheet,
+  routeCentralJobsToUser,
+  runCareerPageAgent,
+  syncCentralAtsPool,
+} from "./careerPage.js";
+import { createCentralJobsRepository } from "../db/centralJobsRepo.js";
 import { buildJobPipelineGraph } from "../graphs/jobPipelineGraph.js";
 import { buildResumeHtml, renderResumePdf } from "../services/pdf.js";
+import { buildUserContext } from "../services/userContext.js";
 import { setAgentLiveState } from "../ui/telemetry.js";
 
 /**
@@ -18,11 +25,17 @@ export function getStartOfDay(now = new Date()) {
 /**
  * Computes today's LLM call usage from the `runs` collection and remaining daily budget.
  */
-export async function getRemainingLlmBudget({ db, dailyCallBudget, now = new Date() }) {
+export async function getRemainingLlmBudget({
+  db,
+  dailyCallBudget,
+  userId = null,
+  now = new Date(),
+}) {
   const startOfDay = getStartOfDay(now);
+  const query = userId ? { userId, startedAt: { $gte: startOfDay } } : { startedAt: { $gte: startOfDay } };
   const runs = await db
     .collection(COLLECTIONS.RUNS)
-    .find({ startedAt: { $gte: startOfDay } })
+    .find(query)
     .toArray();
 
   const used = runs.reduce((sum, r) => sum + (Number(r.llmCallsUsed) || 0), 0);
@@ -89,12 +102,15 @@ export async function runDiscoveryCycle({
 
     if (emails || googleService?.hasTokens?.()) {
       setAgentLiveState("email_discovery", "running", "scanning Gmail alerts");
+      const centralJobsRepo = db ? createCentralJobsRepository(db) : null;
       emailStats = await withRetry(
         () =>
           runEmailDiscoveryAgent({
             emails,
             googleService,
             jobsRepo,
+            centralJobsRepo,
+            fetchFn,
             auditStore,
             logger,
             maxJobs: maxDiscovery,
@@ -102,6 +118,23 @@ export async function runDiscoveryCycle({
         { maxRetries: config.caps?.maxRetries ?? 2, baseDelayMs: 50, logger }
       );
       setAgentLiveState("email_discovery", "done", `found ${emailStats.insertedCount} jobs`);
+    }
+
+    const centralJobsRepo = db ? createCentralJobsRepository(db) : null;
+    if (centralJobsRepo && config.useCentralPool !== false) {
+      const routed = await routeCentralJobsToUser({
+        centralJobsRepo,
+        jobsRepo,
+        auditStore,
+        targetRoles: config.matching?.preferredTitles ?? [],
+        locations: config.matching?.preferredLocations ?? [],
+        maxAgeHours: (config.matching?.recencyDays ?? 2) * 24,
+        limit: Math.max(0, maxDiscovery - emailStats.insertedCount),
+        now,
+      });
+      if (routed.insertedCount > 0) {
+        logger?.info({ routedCount: routed.insertedCount }, "Routed fresh jobs from central_jobs pool");
+      }
     }
 
     const remainingDiscoverySlots = Math.max(0, maxDiscovery - emailStats.insertedCount);
@@ -147,7 +180,8 @@ export async function runDiscoveryCycle({
     if (processDiscovered && llmClient && embeddingsClient && profile) {
       const budget = await getRemainingLlmBudget({
         db,
-        dailyCallBudget: config.llm?.dailyCallBudget ?? 150,
+        dailyCallBudget: config.caps?.dailyLlmCalls ?? config.llm?.dailyCallBudget ?? 150,
+        userId: run?.userId ?? null,
         now,
       });
 
@@ -261,6 +295,7 @@ export async function dispatchApprovalBatch({
   googleService = null,
   renderPdfFn = renderResumePdf,
   auditStore = null,
+  telegramChatId = null,
   telegramService = null,
   logger = null,
   now = new Date(),
@@ -322,6 +357,7 @@ export async function dispatchApprovalBatch({
 
       if (telegramService) {
         await telegramService.sendJobMatchCard({
+          ...(telegramChatId ? { chatId: telegramChatId } : {}),
           jobId: job.jobId,
           extracted,
           matchScore: job.matchScore ?? 0,
@@ -367,4 +403,108 @@ export async function dispatchApprovalBatch({
     dispatchedCount,
     queuedCapCount,
   };
+}
+
+/**
+ * Runs discovery + approval batch sequentially/staggered for all active users in MongoDB.
+ * Errors on one user are recorded on that user's status without blocking other users.
+ */
+export async function runMultiUserDiscoveryCycle({
+  db,
+  usersRepo,
+  baseConfig,
+  embeddingsClient = null,
+  telegramService = null,
+  encryptionKey = process.env.ENCRYPTION_KEY,
+  staggerDelayMs = 1500,
+  fetchFn = globalThis.fetch,
+  logger = null,
+}) {
+  const users = await usersRepo.listActiveUsers();
+  const centralJobsRepo = db ? createCentralJobsRepository(db) : null;
+  if (centralJobsRepo && (baseConfig.careerPages?.length || baseConfig.careerPagesSheetUrl)) {
+    try {
+      let allPages = [...(baseConfig.careerPages ?? [])];
+      if (baseConfig.careerPagesSheetUrl) {
+        const sheetEntries = await fetchCareerPagesFromSheet(baseConfig.careerPagesSheetUrl, {
+          fetchFn,
+          logger,
+        });
+        allPages = [...allPages, ...sheetEntries];
+      }
+      if (allPages.length > 0) {
+        await syncCentralAtsPool({
+          centralJobsRepo,
+          careerPages: allPages,
+          recencyDays: baseConfig.matching?.recencyDays ?? 2,
+          fetchFn,
+          logger,
+        });
+      }
+    } catch (err) {
+      logger?.warn({ error: err.message }, "Central ATS pool sync failed; continuing per-user runs");
+    }
+  }
+  const results = [];
+
+  for (let i = 0; i < users.length; i += 1) {
+    const userDoc = users[i];
+    if (i > 0 && staggerDelayMs > 0) {
+      await new Promise((r) => setTimeout(r, staggerDelayMs));
+    }
+
+    try {
+      const ctx = buildUserContext({
+        userDoc,
+        db,
+        baseConfig,
+        embeddingsClient,
+        encryptionKey,
+        logger,
+      });
+
+      const discovery = await runDiscoveryCycle({
+        config: ctx.config,
+        db,
+        jobsRepo: ctx.jobsRepo,
+        auditStore: ctx.auditStore,
+        llmClient: ctx.llmClient,
+        embeddingsClient: ctx.embeddingsClient,
+        profile: ctx.profile,
+        googleService: ctx.googleService,
+        fetchFn,
+        logger,
+      });
+
+      const dispatch = await dispatchApprovalBatch({
+        config: ctx.config,
+        jobsRepo: ctx.jobsRepo,
+        applicationsRepo: ctx.applicationsRepo,
+        profile: ctx.profile,
+        googleService: ctx.googleService,
+        auditStore: ctx.auditStore,
+        telegramService,
+        telegramChatId: ctx.telegramChatId,
+        logger,
+      });
+
+      await usersRepo.updateRunStatus(ctx.userId, {
+        lastRunAt: new Date(),
+        lastRunStatus: "succeeded",
+        lastError: null,
+      });
+
+      results.push({ userId: ctx.userId, status: "succeeded", discovery, dispatch });
+    } catch (err) {
+      await usersRepo.updateRunStatus(userDoc.userId, {
+        lastRunAt: new Date(),
+        lastRunStatus: "failed",
+        lastError: err.message,
+      });
+      logger?.warn({ userId: userDoc.userId, error: err.message }, "User discovery run failed");
+      results.push({ userId: userDoc.userId, status: "failed", error: err.message });
+    }
+  }
+
+  return results;
 }

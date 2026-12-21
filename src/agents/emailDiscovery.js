@@ -1,4 +1,5 @@
 import * as cheerio from "cheerio";
+import { enrichLinkedInJobWithApify } from "../services/apifyLinkedIn.js";
 
 const NOISE_LINK_RE = /unsubscribe|manage alerts|notification settings|privacy|help center|terms|view all jobs|see more jobs/i;
 
@@ -135,6 +136,10 @@ export async function runEmailDiscoveryAgent({
   emails = null,
   googleService = null,
   jobsRepo,
+  centralJobsRepo = null,
+  apifyToken = process.env.APIFY_TOKEN,
+  apifyDailyCap = 80,
+  fetchFn = globalThis.fetch,
   auditStore = null,
   logger = null,
   maxJobs = 50,
@@ -199,11 +204,24 @@ export async function runEmailDiscoveryAgent({
       extractedCount: parsed.jobs.length,
     });
 
-    for (const candidate of parsed.jobs) {
+    for (const rawCandidate of parsed.jobs) {
       if (insertedCount >= maxJobs) break;
+      let candidate = rawCandidate;
+      if (candidate.source === "email:linkedin" && (apifyToken || centralJobsRepo)) {
+        const enriched = await enrichLinkedInJobWithApify({
+          job: candidate,
+          centralJobsRepo,
+          apiToken: apifyToken,
+          dailyCap: apifyDailyCap,
+          fetchFn,
+          logger,
+        });
+        candidate = enriched.job;
+      }
+
       const res = await jobsRepo.upsertDiscoveredJob({
         ...candidate,
-        postedAt: email.receivedAt ? new Date(email.receivedAt).toISOString() : null,
+        postedAt: candidate.postedAt ?? (email.receivedAt ? new Date(email.receivedAt).toISOString() : null),
       });
 
       if (res.inserted) {

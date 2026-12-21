@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Monitor — Job Apply Copilot</title>
+  <style>
+    :root {
+      --bg: #f6f2e4;
+      --card: #fffdf8;
+      --header: #2b241c;
+      --accent: #d4a373;
+      --sage: #e9edc9;
+      --text: #2f271e;
+      --muted: #766959;
+      --border: #e0d1b0;
+      --good: #3e6b34;
+      --good-bg: #e4f0dc;
+      --warn: #a35723;
+      --warn-bg: #fde9d7;
+    }
+    * { box-sizing: border-box; font-family: "Inter", system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 24px; background: var(--header); color: #fefae0; flex-wrap: wrap;
+    }
+    .brand { font-weight: 800; font-size: 15px; display: flex; align-items: center; gap: 10px; }
+    .admin-pill { font-size: 11px; padding: 3px 9px; border-radius: 999px; background: var(--accent); color: #2b241c; font-weight: 700; }
+    .top-actions { display: flex; gap: 8px; }
+    .btn {
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      padding: 7px 13px; border-radius: 9px; font-size: 12.5px; font-weight: 600; cursor: pointer; text-decoration: none;
+    }
+    .btn.dark { background: #3f352a; border-color: #5a4c3d; color: #fefae0; }
+
+    .container { max-width: 1140px; margin: 24px auto; padding: 0 20px 40px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .kpi-val { font-size: 26px; font-weight: 800; margin-top: 4px; }
+
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+    .search {
+      padding: 8px 12px; border-radius: 9px; border: 1px solid var(--border); background: #fff; font-size: 13px; min-width: 240px;
+    }
+    .badge {
+      font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+      background: var(--good-bg); color: var(--good);
+    }
+    .badge.warn { background: var(--warn-bg); color: var(--warn); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--border); }
+    th { background: var(--sage); font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); }
+    @media (max-width: 780px) { .kpi-grid { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      Job Apply Copilot <span class="admin-pill">ADMIN ONLY</span>
+    </div>
+    <div class="top-actions">
+      <a class="btn dark" href="/preview">View Public App</a>
+      <a class="btn dark" href="/">Open Workflow Canvas</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Total Users</div>
+        <div class="kpi-val">14</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Active Automations</div>
+        <div class="kpi-val">12</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Global LLM Calls Today</div>
+        <div class="kpi-val">148</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Users With Errors</div>
+        <div class="kpi-val" style="color:var(--warn);">1</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <div>
+          <strong style="font-size:16px;">All Users Health &amp; Usage</strong>
+          <div style="font-size:12px;color:var(--muted);">Separate admin control panel — public users never see this page</div>
+        </div>
+        <input class="search" id="userSearch" type="text" placeholder="Search user email or error..." oninput="filterUsers()" />
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>User Email</th>
+            <th>Status</th>
+            <th>Last Run</th>
+            <th>Matched / Applied</th>
+            <th>LLM Calls Today</th>
+            <th>Errors</th>
+            <th>Control</th>
+          </tr>
+        </thead>
+        <tbody id="usersBody"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <script>
+    const USERS = [
+      { email: "waseem@gmail.com", status: "Active", lastRun: "2 mins ago", stats: "6 / 3", llm: "8 / 30", error: "None" },
+      { email: "rohan.dev@gmail.com", status: "Active", lastRun: "18 mins ago", stats: "5 / 2", llm: "12 / 30", error: "None" },
+      { email: "priya.data@gmail.com", status: "Paused", lastRun: "3 hours ago", stats: "2 / 0", llm: "30 / 30", error: "Groq 429 rate limit" },
+      { email: "aman.fullstack@gmail.com", status: "Active", lastRun: "45 mins ago", stats: "4 / 1", llm: "9 / 30", error: "None" },
+    ];
+
+    function renderUsers(list) {
+      document.getElementById("usersBody").innerHTML = list.map((u, idx) => `
+        <tr>
+          <td><strong>${u.email}</strong></td>
+          <td><span class="badge ${u.status === "Paused" ? "warn" : ""}">${u.status}</span></td>
+          <td>${u.lastRun}</td>
+          <td>${u.stats}</td>
+          <td>${u.llm}</td>
+          <td style="color:${u.error === "None" ? "var(--muted)" : "var(--warn)"};">${u.error}</td>
+          <td><button class="btn" onclick="toggleUser('${u.email}')">${u.status === "Active" ? "Pause" : "Resume"}</button></td>
+        </tr>
+      `).join("");
+    }
+
+    function toggleUser(email) {
+      const u = USERS.find((x) => x.email === email);
+      if (u) u.status = u.status === "Active" ? "Paused" : "Active";
+      filterUsers();
+    }
+
+    function filterUsers() {
+      const q = document.getElementById("userSearch").value.toLowerCase().trim();
+      renderUsers(USERS.filter((u) => `${u.email} ${u.error} ${u.status}`.toLowerCase().includes(q)));
+    }
+
+    renderUsers(USERS);
+  </script>
+</body>
+</html>

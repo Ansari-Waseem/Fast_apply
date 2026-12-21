@@ -8,13 +8,16 @@ import { connectMongo } from "./db/client.js";
 import { createAuditStore } from "./db/audit.js";
 import { createJobsRepository } from "./db/jobs.js";
 import { createApplicationsRepository } from "./db/applications.js";
+import { createUsersRepository } from "./db/usersRepo.js";
+import { buildUserContext } from "./services/userContext.js";
+import { createApiApp } from "./api/app.js";
 import { createLlmClient } from "./llm/index.js";
 import { createEmbeddingsClient } from "./llm/embeddings.js";
 import { createGoogleService } from "./services/google.js";
 import { createTelegramService } from "./services/telegram.js";
 import { createHitlDecisionHandler } from "./services/hitlRouter.js";
 import { loadMasterProfile } from "./profile/schema.js";
-import { dispatchApprovalBatch, runDiscoveryCycle } from "./agents/orchestrator.js";
+import { dispatchApprovalBatch, runDiscoveryCycle, runMultiUserDiscoveryCycle } from "./agents/orchestrator.js";
 import { buildJobPipelineGraph } from "./graphs/jobPipelineGraph.js";
 import { runMonitoringAgent } from "./agents/monitoring.js";
 import { runSchedulingAndFollowUpAgent } from "./agents/scheduling.js";
@@ -48,6 +51,7 @@ async function main() {
   const auditStore = createAuditStore(mongo.db);
   const jobsRepo = createJobsRepository(mongo.db);
   const applicationsRepo = createApplicationsRepository(mongo.db, { jobsRepo, auditStore });
+  const usersRepo = createUsersRepository(mongo.db);
 
   await auditStore.logEvent({
     entityType: "system",
@@ -99,8 +103,36 @@ async function main() {
       allowedChatId: config.env.TELEGRAM_CHAT_ID,
       auditStore,
       logger,
-      onDecision: async (parsed) => {
-        if (hitlHandler) await hitlHandler(parsed);
+      onStartToken: async ({ token, chatId }) => usersRepo.linkTelegramChat({ token, chatId }),
+      isAuthorizedChat: async (chatId) => {
+        const users = await usersRepo.listActiveUsers();
+        return users.some((u) => u.telegramChatId === String(chatId));
+      },
+      onDecision: async (parsed, senderChatId) => {
+        const userDoc = senderChatId ? await usersRepo.findByTelegramChatId(senderChatId) : null;
+        if (userDoc) {
+          const ctx = buildUserContext({
+            userDoc,
+            db: mongo.db,
+            baseConfig: config,
+            embeddingsClient,
+            logger,
+          });
+          const userHitlHandler = createHitlDecisionHandler({
+            jobsRepo: ctx.jobsRepo,
+            applicationsRepo: ctx.applicationsRepo,
+            profile: ctx.profile,
+            llmClient: ctx.llmClient,
+            auditStore: ctx.auditStore,
+            telegramService,
+            googleService: ctx.googleService,
+            chatId: String(senderChatId),
+            logger,
+          });
+          await userHitlHandler(parsed);
+          return;
+        }
+        if (hitlHandler) await hitlHandler({ ...parsed, chatId: senderChatId ? String(senderChatId) : null });
       },
     });
 
@@ -129,28 +161,40 @@ async function main() {
 
   const executeDiscoveryCycle = async () => {
     try {
-      await runDiscoveryCycle({
-        config,
-        db: mongo.db,
-        jobsRepo,
-        auditStore,
-        llmClient,
-        embeddingsClient,
-        profile,
-        googleService,
-        logger,
-      });
+      const activeUsers = await usersRepo.listActiveUsers();
+      if (activeUsers.length > 0) {
+        await runMultiUserDiscoveryCycle({
+          db: mongo.db,
+          usersRepo,
+          baseConfig: config,
+          embeddingsClient,
+          telegramService,
+          logger,
+        });
+      } else {
+        await runDiscoveryCycle({
+          config,
+          db: mongo.db,
+          jobsRepo,
+          auditStore,
+          llmClient,
+          embeddingsClient,
+          profile,
+          googleService,
+          logger,
+        });
 
-      await dispatchApprovalBatch({
-        config,
-        jobsRepo,
-        applicationsRepo,
-        profile,
-        googleService,
-        auditStore,
-        telegramService,
-        logger,
-      });
+        await dispatchApprovalBatch({
+          config,
+          jobsRepo,
+          applicationsRepo,
+          profile,
+          googleService,
+          auditStore,
+          telegramService,
+          logger,
+        });
+      }
 
       healthTracker.recordSuccess("discovery");
     } catch (err) {
@@ -161,16 +205,42 @@ async function main() {
 
   const executeMonitorCycle = async () => {
     try {
-      if (!googleService?.hasTokens?.() || !llmClient) return;
-      await runMonitoringAgent({
-        googleService,
-        jobsRepo,
-        applicationsRepo,
-        llmClient,
-        auditStore,
-        telegramService,
-        logger,
-      });
+      const activeUsers = await usersRepo.listActiveUsers();
+      if (activeUsers.length > 0) {
+        for (const userDoc of activeUsers) {
+          try {
+            const ctx = buildUserContext({
+              userDoc,
+              db: mongo.db,
+              baseConfig: config,
+              embeddingsClient,
+              logger,
+            });
+            if (!ctx.googleService?.hasTokens?.() || !ctx.llmClient) continue;
+            await runMonitoringAgent({
+              googleService: ctx.googleService,
+              jobsRepo: ctx.jobsRepo,
+              applicationsRepo: ctx.applicationsRepo,
+              llmClient: ctx.llmClient,
+              auditStore: ctx.auditStore,
+              telegramService,
+              logger,
+            });
+          } catch (userErr) {
+            logger.warn({ userId: userDoc.userId, error: userErr.message }, "User Gmail monitoring failed");
+          }
+        }
+      } else if (googleService?.hasTokens?.() && llmClient) {
+        await runMonitoringAgent({
+          googleService,
+          jobsRepo,
+          applicationsRepo,
+          llmClient,
+          auditStore,
+          telegramService,
+          logger,
+        });
+      }
 
       healthTracker.recordSuccess("monitoring");
     } catch (err) {
@@ -181,15 +251,41 @@ async function main() {
 
   const executeDailySummary = async () => {
     try {
-      await runDailySummaryAgent({
-        db: mongo.db,
-        config,
-        profile,
-        auditStore,
-        telegramService,
-        googleService,
-        logger,
-      });
+      const activeUsers = await usersRepo.listActiveUsers();
+      if (activeUsers.length > 0) {
+        for (const userDoc of activeUsers) {
+          try {
+            const ctx = buildUserContext({
+              userDoc,
+              db: mongo.db,
+              baseConfig: config,
+              embeddingsClient,
+              logger,
+            });
+            await runDailySummaryAgent({
+              db: mongo.db,
+              config: ctx.config,
+              profile: ctx.profile,
+              auditStore: ctx.auditStore,
+              telegramService,
+              googleService: ctx.googleService,
+              logger,
+            });
+          } catch (userErr) {
+            logger.warn({ userId: userDoc.userId, error: userErr.message }, "User daily summary failed");
+          }
+        }
+      } else {
+        await runDailySummaryAgent({
+          db: mongo.db,
+          config,
+          profile,
+          auditStore,
+          telegramService,
+          googleService,
+          logger,
+        });
+      }
       healthTracker.recordSuccess("daily_summary");
     } catch (err) {
       logger.error({ error: err.message }, "Scheduled daily summary failed");
@@ -277,8 +373,46 @@ async function main() {
     },
   });
 
+  const apiPort = Number(process.env.API_PORT ?? 3849);
+  const apiApp = createApiApp({
+    db: mongo.db,
+    usersRepo,
+    config,
+    adminEmails: String(process.env.ADMIN_EMAILS || "").split(",").map((s) => s.trim()).filter(Boolean),
+    triggerUserScan: async (userDoc) => {
+      const ctx = buildUserContext({ userDoc, db: mongo.db, baseConfig: config, embeddingsClient, logger });
+      await runDiscoveryCycle({
+        config: ctx.config,
+        db: mongo.db,
+        jobsRepo: ctx.jobsRepo,
+        auditStore: ctx.auditStore,
+        llmClient: ctx.llmClient,
+        embeddingsClient: ctx.embeddingsClient,
+        profile: ctx.profile,
+        googleService: ctx.googleService,
+        logger,
+      });
+      await dispatchApprovalBatch({
+        config: ctx.config,
+        jobsRepo: ctx.jobsRepo,
+        applicationsRepo: ctx.applicationsRepo,
+        profile: ctx.profile,
+        googleService: ctx.googleService,
+        auditStore: ctx.auditStore,
+        telegramService,
+        telegramChatId: ctx.telegramChatId,
+        logger,
+      });
+      await usersRepo.updateRunStatus(ctx.userId, { lastRunAt: new Date(), lastRunStatus: "succeeded", lastError: null });
+    },
+  });
+  const apiServer = apiApp.listen(apiPort, "127.0.0.1", () => {
+    logger.info({ url: `http://127.0.0.1:${apiPort}` }, "Multi-user Express SaaS API listening");
+  });
+
   console.log(`\n==================================================`);
   console.log(`Live Agent Canvas UI: ${uiServer.url}`);
+  console.log(`Multi-User Express API: http://127.0.0.1:${apiPort}`);
   console.log(`==================================================\n`);
 
   await runStartupCatchUp({
@@ -300,6 +434,7 @@ async function main() {
     monitorTask.stop();
     dailySummaryTask.stop();
     await uiServer.close();
+    apiServer.close();
     if (telegramService) await telegramService.stop();
     await mongo.close();
     process.exit(0);

@@ -130,7 +130,8 @@ export function createGoogleService({
   clientId,
   clientSecret,
   redirectUri,
-  tokenPath,
+  tokenPath = null,
+  refreshToken = null,
   scopes,
   logger = null,
 }) {
@@ -139,17 +140,20 @@ export function createGoogleService({
   }
 
   const oauth2Client = new google.auth.OAuth2(clientId, clientSecret, redirectUri);
-  const existingTokens = loadTokens(tokenPath);
-  if (existingTokens) {
-    oauth2Client.setCredentials(existingTokens);
+  if (refreshToken) {
+    oauth2Client.setCredentials({ refresh_token: refreshToken });
+  } else if (tokenPath) {
+    const existingTokens = loadTokens(tokenPath);
+    if (existingTokens) {
+      oauth2Client.setCredentials(existingTokens);
+    }
+    oauth2Client.on("tokens", (newTokens) => {
+      const current = loadTokens(tokenPath) ?? {};
+      const merged = { ...current, ...newTokens };
+      saveTokens(tokenPath, merged);
+      logger?.info("Persisted refreshed Google OAuth tokens");
+    });
   }
-
-  oauth2Client.on("tokens", (newTokens) => {
-    const current = loadTokens(tokenPath) ?? {};
-    const merged = { ...current, ...newTokens };
-    saveTokens(tokenPath, merged);
-    logger?.info("Persisted refreshed Google OAuth tokens");
-  });
 
   return {
     oauth2Client,

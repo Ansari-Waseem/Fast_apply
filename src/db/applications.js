@@ -5,26 +5,29 @@ import { getStartOfDay } from "../agents/orchestrator.js";
 /**
  * Repository for submitted applications with strict duplicate-application protection.
  */
-export function createApplicationsRepository(db, { jobsRepo = null, auditStore = null } = {}) {
+export function createApplicationsRepository(
+  db,
+  { jobsRepo = null, auditStore = null, userId = "owner" } = {}
+) {
   const appsCol = db.collection(COLLECTIONS.APPLICATIONS);
 
   return {
     async findByJobId(jobId) {
-      return appsCol.findOne({ jobId });
+      return appsCol.findOne({ userId, jobId });
     },
 
     async findByDedupeKey(dedupeKey) {
       if (!dedupeKey) return null;
-      return appsCol.findOne({ dedupeKey });
+      return appsCol.findOne({ userId, dedupeKey });
     },
 
     async findByStatus(status, { limit = 100 } = {}) {
-      return appsCol.find({ status }).sort({ appliedAt: -1 }).limit(limit).toArray();
+      return appsCol.find({ userId, status }).sort({ appliedAt: -1 }).limit(limit).toArray();
     },
 
     async findAllActive({ limit = 200 } = {}) {
       return appsCol
-        .find({ status: { $in: ["applied", "under_review", "info_requested", "interview"] } })
+        .find({ userId, status: { $in: ["applied", "under_review", "info_requested", "interview"] } })
         .sort({ appliedAt: -1 })
         .limit(limit)
         .toArray();
@@ -32,7 +35,7 @@ export function createApplicationsRepository(db, { jobsRepo = null, auditStore =
 
     async countTodayApplications(now = new Date()) {
       const startOfDay = getStartOfDay(now);
-      return appsCol.countDocuments({ appliedAt: { $gte: startOfDay } });
+      return appsCol.countDocuments({ userId, appliedAt: { $gte: startOfDay } });
     },
 
     /**
@@ -62,6 +65,7 @@ export function createApplicationsRepository(db, { jobsRepo = null, auditStore =
       const now = new Date();
       const application = {
         applicationId: `app_${crypto.randomUUID().slice(0, 12)}`,
+        userId,
         jobId: job.jobId,
         dedupeKey: job.dedupeKey ?? null,
         company: job.company ?? "Unknown Company",
@@ -104,7 +108,7 @@ export function createApplicationsRepository(db, { jobsRepo = null, auditStore =
 
     async updateApplication(applicationId, fields) {
       await appsCol.updateOne(
-        { applicationId },
+        { userId, applicationId },
         { $set: { ...fields, updatedAt: new Date() } }
       );
     },

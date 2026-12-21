@@ -47,6 +47,8 @@ export function createTelegramService({
   logger,
   onDecision = null,
   onStart = null,
+  onStartToken = null,
+  isAuthorizedChat = null,
 }) {
   if (!token) {
     throw new Error("TELEGRAM_BOT_TOKEN is required to initialize Telegram service.");
@@ -56,6 +58,21 @@ export function createTelegramService({
 
   bot.command("start", async (ctx) => {
     const chatId = String(ctx.chat?.id ?? "");
+    const linkToken = String(ctx.match ?? "").trim();
+
+    if (linkToken && typeof onStartToken === "function") {
+      const linkedUser = await onStartToken({ token: linkToken, chatId, ctx });
+      if (linkedUser) {
+        await ctx.reply(
+          `Connected! Your Job Apply Copilot account (<b>${escapeTelegramHtml(linkedUser.email)}</b>) will now receive job match cards here.`,
+          { parse_mode: "HTML" }
+        );
+        return;
+      }
+      await ctx.reply("Link token expired or invalid. Please click Connect Telegram again on the website.");
+      return;
+    }
+
     await ctx.reply(
       `Job Apply Automation bot is connected.\nYour Chat ID: <code>${escapeTelegramHtml(chatId)}</code>`,
       { parse_mode: "HTML" }
@@ -67,7 +84,10 @@ export function createTelegramService({
 
   bot.on("callback_query:data", async (ctx) => {
     const senderChatId = String(ctx.chat?.id ?? ctx.from?.id ?? "");
-    if (allowedChatId && senderChatId !== String(allowedChatId)) {
+    const customAllowed = typeof isAuthorizedChat === "function"
+      ? await isAuthorizedChat(senderChatId)
+      : false;
+    if (!customAllowed && allowedChatId && senderChatId !== String(allowedChatId)) {
       logger?.warn({ senderChatId }, "Ignored Telegram callback from unauthorized chat");
       await ctx.answerCallbackQuery({ text: "Unauthorized chat." });
       return;
@@ -92,7 +112,7 @@ export function createTelegramService({
     });
 
     if (typeof onDecision === "function") {
-      await onDecision(parsed);
+      await onDecision(parsed, senderChatId);
     }
 
     const labelMap = {
