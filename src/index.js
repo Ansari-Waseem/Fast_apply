@@ -64,7 +64,7 @@ async function main() {
   const profilePath = fs.existsSync(path.resolve("profile/master_profile.json"))
     ? path.resolve("profile/master_profile.json")
     : path.resolve("profile/master_profile.example.json");
-  const profile = loadMasterProfile(profilePath);
+  const profile = fs.existsSync(profilePath) ? loadMasterProfile(profilePath) : null;
 
   const llmClient =
     config.llm.provider === "mock" || config.env.GROQ_API_KEY
@@ -373,7 +373,7 @@ async function main() {
     },
   });
 
-  const apiPort = Number(process.env.API_PORT ?? 3849);
+  const apiPort = Number(process.env.PORT ?? process.env.API_PORT ?? 3849);
   const apiApp = createApiApp({
     db: mongo.db,
     usersRepo,
